@@ -27,6 +27,7 @@ namespace CloudShot.Overlay
 		Save,
 		Ocr,
 		Scp,
+		Pin,
 		Close
 	}
 
@@ -85,7 +86,7 @@ namespace CloudShot.Overlay
 		}
 
 		private readonly ToolTip toolTip = new ToolTip();
-		private readonly string[] shortcutLabels = new string[18];
+		private readonly string[] shortcutLabels = new string[32];
 
 		private DrawingToolMode currentDrawingMode = DrawingToolMode.Pen;
 		private bool isMoveMode;

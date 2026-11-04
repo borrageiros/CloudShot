@@ -33,6 +33,7 @@ namespace CloudShot
 			chkNotifyOnSave = CreateNotificationCheckBox("Notify when saving to file");
 			chkNotifyOnOcr = CreateNotificationCheckBox("Notify when extracting text (OCR)");
 			chkNotifyOnScp = CreateNotificationCheckBox("Notify when uploading via SCP");
+			chkNotifyOnPin = CreateNotificationCheckBox("Notify when pinning a capture");
 			chkNotifyOnColorPicker = CreateNotificationCheckBox("Notify when picking a color");
 			chkNotifyOnUpdate = CreateNotificationCheckBox("Notify about new updates");
 
@@ -49,6 +50,7 @@ namespace CloudShot
 					chkNotifyOnSave,
 					chkNotifyOnOcr,
 					chkNotifyOnScp,
+					chkNotifyOnPin,
 					chkNotifyOnColorPicker,
 					chkNotifyOnUpdate)));
 
@@ -77,6 +79,7 @@ namespace CloudShot
 				chkNotifyOnSave,
 				chkNotifyOnOcr,
 				chkNotifyOnScp,
+				chkNotifyOnPin,
 				chkNotifyOnColorPicker,
 				chkNotifyOnUpdate
 			})

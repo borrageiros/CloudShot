@@ -15,7 +15,6 @@ namespace CloudShot.Overlay
 
 		private readonly SolidBrush dimBrush = new SolidBrush(Color.FromArgb(DimAlpha, 0, 0, 0));
 		private readonly Pen selectionBorderPen = new Pen(Color.Red, 2);
-		private readonly Pen blackPen = new Pen(Color.Black, 1);
 		private readonly Pen whiteDashedPen;
 		private readonly Font titleFont = new Font("Segoe UI", 9f, FontStyle.Bold);
 		private readonly Font valueFont = new Font("Segoe UI", 9f);
@@ -58,7 +57,7 @@ namespace CloudShot.Overlay
 
 			if (isColorPickerMode && isScreenshotValid)
 			{
-				PaintColorPickerMode(g, mapper, colorPickerState, settings, lastMousePosition);
+				PaintColorPickerMode(g, mapper, colorPickerState, settings);
 				return;
 			}
 
@@ -235,14 +234,12 @@ namespace CloudShot.Overlay
 			Graphics g,
 			CoordinateMapper mapper,
 			ColorPickerPaintState state,
-			AppSettings settings,
-			Point lastMousePosition)
+			AppSettings settings)
 		{
 			g.DrawImage(screenshot, new Rectangle(0, 0, screenshot.Width, screenshot.Height), 0, 0, screenshot.Width, screenshot.Height, GraphicsUnit.Pixel);
 
 			if (state.SelectedColor == Color.Empty)
 			{
-				DrawCrosshair(g, lastMousePosition);
 				return;
 			}
 
@@ -304,24 +301,6 @@ namespace CloudShot.Overlay
 			g.FillRectangle(new SolidBrush(Color.FromArgb(200, 0, 0, 0)), instructBg);
 			g.DrawRectangle(Pens.White, instructBg);
 			g.DrawString(instructions, instructionFont, Brushes.White, instructBg.X + 10, instructBg.Y + 5);
-
-			DrawCrosshair(g, lastMousePosition);
-		}
-
-		private void DrawCrosshair(Graphics g, Point position)
-		{
-			if (position.IsEmpty)
-			{
-				return;
-			}
-
-			int x = position.X;
-			int y = position.Y;
-
-			g.DrawLine(blackPen, x - 10, y, x + 10, y);
-			g.DrawLine(blackPen, x, y - 10, x, y + 10);
-			g.DrawLine(whiteDashedPen, x - 10, y, x + 10, y);
-			g.DrawLine(whiteDashedPen, x, y - 10, x, y + 10);
 		}
 
 		private static void DrawEraserPreview(Graphics g, Point center, int radius)
@@ -363,7 +342,6 @@ namespace CloudShot.Overlay
 			screenshot = null;
 			dimBrush?.Dispose();
 			selectionBorderPen?.Dispose();
-			blackPen?.Dispose();
 			whiteDashedPen?.Dispose();
 			titleFont?.Dispose();
 			valueFont?.Dispose();

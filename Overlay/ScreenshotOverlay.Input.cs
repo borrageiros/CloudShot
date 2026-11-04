@@ -38,7 +38,7 @@ namespace CloudShot
 					moveDragOffset = new Point(
 						e.Location.X - clientSelectionRect.X,
 						e.Location.Y - clientSelectionRect.Y);
-					Cursor = Cursors.SizeAll;
+					SetOverlayCursor(OverlayCursorKind.SizeAll);
 					captureToolbar.HideImmediate();
 				}
 
@@ -104,7 +104,7 @@ namespace CloudShot
 				drawingElements.Add(currentDrawingElement);
 				RegisterDrawingElementAdded();
 				rectanglePreviewInvalidationBounds = Rectangle.Empty;
-				Cursor = currentDrawingMode == DrawingToolMode.Pen ? penCursor : Cursors.Cross;
+				SetOverlayCursor(OverlayCursorKind.Cross);
 				return;
 			}
 
@@ -129,144 +129,149 @@ namespace CloudShot
 				return;
 			}
 
-			if (isColorPickerMode)
+			try
 			{
-				ProcessColorPick(e.Location);
-				return;
-			}
-
-			if (isMoving)
-			{
-				Rectangle previous = selectionRectangle;
-				MoveSelection(e.Location);
-				InvalidateSelectionArea(previous);
-				lastMousePosition = e.Location;
-				return;
-			}
-
-			if (isResizing)
-			{
-				Rectangle previous = selectionRectangle;
-				ResizeSelectionFromHandle(e.Location);
-				UpdateClientSelectionRect();
-				InvalidateSelectionArea(previous);
-				lastMousePosition = e.Location;
-				return;
-			}
-
-			if (isSelecting)
-			{
-				endPoint = e.Location;
-				Rectangle newSelection = coordinateMapper.CalculateSelectionRectangle(startPoint, endPoint);
-				Rectangle invalidationRect = OverlayRenderer.GetSelectionInvalidationRect(
-					GetClientSelectionRect(previousSelectionRectangle),
-					GetClientSelectionRect(newSelection),
-					4);
-				previousSelectionRectangle = selectionRectangle;
-				selectionRectangle = newSelection;
-				UpdateClientSelectionRect();
-				Invalidate(invalidationRect);
-				return;
-			}
-
-			if (isErasing)
-			{
-				Point imagePoint = coordinateMapper.ToImagePoint(e.Location);
-				if (lastEraserImagePoint.IsEmpty ||
-				    Math.Abs(imagePoint.X - lastEraserImagePoint.X) > 2 ||
-				    Math.Abs(imagePoint.Y - lastEraserImagePoint.Y) > 2)
+				updatingCursorFromMouse = true;
+				if (isColorPickerMode)
 				{
-					ApplyEraserAt(imagePoint);
-					lastEraserImagePoint = imagePoint;
+					ProcessColorPick(e.Location);
+					return;
 				}
 
-				UpdateEraserPreviewPosition(e.Location);
-				return;
-			}
+				if (isMoving)
+				{
+					Rectangle previous = selectionRectangle;
+					MoveSelection(e.Location);
+					InvalidateSelectionArea(previous);
+					return;
+				}
 
-			if (isDrawing && currentLine != null && currentDrawingElement != null)
-			{
-				if (currentDrawingElement.IsPenMode)
+				if (isResizing)
+				{
+					Rectangle previous = selectionRectangle;
+					ResizeSelectionFromHandle(e.Location);
+					UpdateClientSelectionRect();
+					InvalidateSelectionArea(previous);
+					return;
+				}
+
+				if (isSelecting)
+				{
+					endPoint = e.Location;
+					Rectangle newSelection = coordinateMapper.CalculateSelectionRectangle(startPoint, endPoint);
+					Rectangle invalidationRect = OverlayRenderer.GetSelectionInvalidationRect(
+						GetClientSelectionRect(previousSelectionRectangle),
+						GetClientSelectionRect(newSelection),
+						4);
+					previousSelectionRectangle = selectionRectangle;
+					selectionRectangle = newSelection;
+					UpdateClientSelectionRect();
+					Invalidate(invalidationRect);
+					return;
+				}
+
+				if (isErasing)
 				{
 					Point imagePoint = coordinateMapper.ToImagePoint(e.Location);
-					if (currentLine.Count == 0 ||
-					    Math.Abs(imagePoint.X - currentLine[currentLine.Count - 1].X) > 2 ||
-					    Math.Abs(imagePoint.Y - currentLine[currentLine.Count - 1].Y) > 2)
+					if (lastEraserImagePoint.IsEmpty ||
+					    Math.Abs(imagePoint.X - lastEraserImagePoint.X) > 2 ||
+					    Math.Abs(imagePoint.Y - lastEraserImagePoint.Y) > 2)
 					{
-						Point previousImagePoint = currentLine[currentLine.Count - 1];
-						currentLine.Add(imagePoint);
-						DrawSegmentOnAnnotationLayer(previousImagePoint, imagePoint, currentDrawingColor);
-						Point previousClientPoint = coordinateMapper.ToClientPoint(previousImagePoint);
-						Rectangle dirty = OverlayRenderer.GetDrawingInvalidationRect(e.Location, ImageExporter.DrawingPenSize);
-						dirty = Rectangle.Union(dirty, OverlayRenderer.GetDrawingInvalidationRect(previousClientPoint, ImageExporter.DrawingPenSize));
-						Invalidate(dirty);
+						ApplyEraserAt(imagePoint);
+						lastEraserImagePoint = imagePoint;
 					}
-				}
-				else if (currentDrawingElement.IsTwoPointDragMode && currentLine.Count >= 2)
-				{
-					currentLine[1] = coordinateMapper.ToImagePoint(e.Location);
-					Point clientStart = coordinateMapper.ToClientPoint(currentLine[0]);
-					Rectangle newBounds = ImageExporter.GetTwoPointDragInvalidationRect(
-						clientStart,
-						e.Location,
-						currentDrawingMode);
-					rectanglePreviewInvalidationBounds = rectanglePreviewInvalidationBounds.IsEmpty
-						? newBounds
-						: Rectangle.Union(rectanglePreviewInvalidationBounds, newBounds);
-					Invalidate(rectanglePreviewInvalidationBounds);
+
+					UpdateEraserPreviewPosition(e.Location);
+					return;
 				}
 
-				return;
-			}
+				if (isDrawing && currentLine != null && currentDrawingElement != null)
+				{
+					if (currentDrawingElement.IsPenMode)
+					{
+						Point imagePoint = coordinateMapper.ToImagePoint(e.Location);
+						if (currentLine.Count == 0 ||
+						    Math.Abs(imagePoint.X - currentLine[currentLine.Count - 1].X) > 2 ||
+						    Math.Abs(imagePoint.Y - currentLine[currentLine.Count - 1].Y) > 2)
+						{
+							Point previousImagePoint = currentLine[currentLine.Count - 1];
+							currentLine.Add(imagePoint);
+							DrawSegmentOnAnnotationLayer(previousImagePoint, imagePoint, currentDrawingColor);
+							Point previousClientPoint = coordinateMapper.ToClientPoint(previousImagePoint);
+							Rectangle dirty = OverlayRenderer.GetDrawingInvalidationRect(e.Location, ImageExporter.DrawingPenSize);
+							dirty = Rectangle.Union(dirty, OverlayRenderer.GetDrawingInvalidationRect(previousClientPoint, ImageExporter.DrawingPenSize));
+							Invalidate(dirty);
+						}
+					}
+					else if (currentDrawingElement.IsTwoPointDragMode && currentLine.Count >= 2)
+					{
+						currentLine[1] = coordinateMapper.ToImagePoint(e.Location);
+						Point clientStart = coordinateMapper.ToClientPoint(currentLine[0]);
+						Rectangle newBounds = ImageExporter.GetTwoPointDragInvalidationRect(
+							clientStart,
+							e.Location,
+							currentDrawingMode);
+						rectanglePreviewInvalidationBounds = rectanglePreviewInvalidationBounds.IsEmpty
+							? newBounds
+							: Rectangle.Union(rectanglePreviewInvalidationBounds, newBounds);
+						Invalidate(rectanglePreviewInvalidationBounds);
+					}
 
-			if (selectionRectangle.Width > 0 && selectionRectangle.Height > 0)
-			{
-				if (isMoveMode)
-				{
-					Cursor = IsPointInsideSelectionRectangle(e.Location)
-						? Cursors.SizeAll
-						: Cursors.Cross;
+					return;
 				}
-				else
+
+				if (selectionRectangle.Width > 0 && selectionRectangle.Height > 0)
 				{
-					int handleIndex = GetHandleIndexAt(e.Location);
-					if (handleIndex >= 0)
+					if (isMoveMode)
 					{
-						SetResizeCursor(handleIndex);
-					}
-					else if (ShouldShowReSelectCursorAt(e.Location))
-					{
-						Cursor = Cursors.Cross;
-					}
-					else if (currentDrawingMode == DrawingToolMode.Pen)
-					{
-						Cursor = penCursor;
-					}
-					else if (currentDrawingMode == DrawingToolMode.Text)
-					{
-						Cursor = Cursors.IBeam;
-					}
-					else if (currentDrawingMode == DrawingToolMode.Eraser)
-					{
-						Cursor = Cursors.Default;
+						SetOverlayCursor(IsPointInsideSelectionRectangle(e.Location)
+							? OverlayCursorKind.SizeAll
+							: OverlayCursorKind.Cross);
 					}
 					else
 					{
-						Cursor = Cursors.Cross;
+						int handleIndex = GetHandleIndexAt(e.Location);
+						if (handleIndex >= 0)
+						{
+							SetResizeCursor(handleIndex);
+						}
+						else if (ShouldShowReSelectCursorAt(e.Location))
+						{
+							SetOverlayCursor(OverlayCursorKind.Cross);
+						}
+						else if (currentDrawingMode == DrawingToolMode.Pen)
+						{
+							SetOverlayCursor(OverlayCursorKind.Cross);
+						}
+						else if (currentDrawingMode == DrawingToolMode.Text)
+						{
+							SetOverlayCursor(OverlayCursorKind.IBeam);
+						}
+						else if (currentDrawingMode == DrawingToolMode.Eraser)
+						{
+							SetOverlayCursor(OverlayCursorKind.Arrow);
+						}
+						else
+						{
+							SetOverlayCursor(OverlayCursorKind.Cross);
+						}
 					}
 				}
-			}
 
-			if (currentDrawingMode == DrawingToolMode.Eraser &&
-			    !isMoveMode &&
-			    selectionRectangle.Width > 0 &&
-			    selectionRectangle.Height > 0)
+				if (currentDrawingMode == DrawingToolMode.Eraser &&
+				    !isMoveMode &&
+				    selectionRectangle.Width > 0 &&
+				    selectionRectangle.Height > 0)
+				{
+					UpdateEraserPreviewPosition(e.Location);
+				}
+			}
+			finally
 			{
-				UpdateEraserPreviewPosition(e.Location);
-				return;
+				updatingCursorFromMouse = false;
+				lastMousePosition = e.Location;
+				UpdateInvertedCursor();
 			}
-
-			lastMousePosition = e.Location;
 		}
 
 		private void ScreenshotOverlay_MouseUp(object sender, MouseEventArgs e)
@@ -320,7 +325,7 @@ namespace CloudShot
 				UpdateClientSelectionRect();
 				UpdateToolbarPosition();
 				captureToolbar.ShowAnimated();
-				Cursor = Cursors.Cross;
+				SetOverlayCursor(OverlayCursorKind.Cross);
 				return;
 			}
 

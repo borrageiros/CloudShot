@@ -29,7 +29,7 @@ namespace CloudShot
 				colorPickerPreview = new Bitmap(ColorPickerPreviewSize, ColorPickerPreviewSize);
 			}
 
-			Cursor = Cursors.Cross;
+			SetOverlayCursor(OverlayCursorKind.Cross);
 			Invalidate();
 		}
 

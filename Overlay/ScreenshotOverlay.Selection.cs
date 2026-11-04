@@ -120,31 +120,31 @@ namespace CloudShot
 			switch (handleIndex)
 			{
 				case 0:
-					Cursor = Cursors.SizeNWSE;
+					SetOverlayCursor(OverlayCursorKind.SizeNWSE);
 					break;
 				case 1:
-					Cursor = Cursors.SizeNS;
+					SetOverlayCursor(OverlayCursorKind.SizeNS);
 					break;
 				case 2:
-					Cursor = Cursors.SizeNESW;
+					SetOverlayCursor(OverlayCursorKind.SizeNESW);
 					break;
 				case 3:
-					Cursor = Cursors.SizeWE;
+					SetOverlayCursor(OverlayCursorKind.SizeWE);
 					break;
 				case 4:
-					Cursor = Cursors.SizeNWSE;
+					SetOverlayCursor(OverlayCursorKind.SizeNWSE);
 					break;
 				case 5:
-					Cursor = Cursors.SizeNS;
+					SetOverlayCursor(OverlayCursorKind.SizeNS);
 					break;
 				case 6:
-					Cursor = Cursors.SizeNESW;
+					SetOverlayCursor(OverlayCursorKind.SizeNESW);
 					break;
 				case 7:
-					Cursor = Cursors.SizeWE;
+					SetOverlayCursor(OverlayCursorKind.SizeWE);
 					break;
 				default:
-					Cursor = Cursors.Cross;
+					SetOverlayCursor(OverlayCursorKind.Cross);
 					break;
 			}
 		}

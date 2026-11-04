@@ -92,6 +92,8 @@ namespace CloudShot.Core
 			Define(CaptureToolbarAction.Scp, null, "Upload", 2,
 				s => s.ToolScpEnabled, (s, v) => s.ToolScpEnabled = v, s => s.ScpShortcut,
 				s => !string.IsNullOrWhiteSpace(s.ScpHost)),
+			Define(CaptureToolbarAction.Pin, null, "Pin", 2,
+				s => s.ToolPinEnabled, (s, v) => s.ToolPinEnabled = v, s => s.PinShortcut),
 			Define(CaptureToolbarAction.Close, null, "Cancel", 2,
 				s => s.ToolCloseEnabled, (s, v) => s.ToolCloseEnabled = v, s => s.CancelShortcut)
 		};

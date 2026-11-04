@@ -36,6 +36,41 @@ namespace CloudShot
 			}
 		}
 
+		private bool PinSelectedArea()
+		{
+			if (!isScreenshotValid || selectionRectangle.IsEmpty)
+			{
+				return false;
+			}
+
+			Bitmap pinnedImage = null;
+
+			try
+			{
+				using (Bitmap selectedArea = RenderCurrentSelection(true))
+				{
+					if (selectedArea == null)
+					{
+						return false;
+					}
+
+					pinnedImage = new Bitmap(selectedArea);
+				}
+
+				NotifyCapturePinned();
+				Close();
+				CaptureViewer.Open(pinnedImage);
+				pinnedImage = null;
+				return true;
+			}
+			catch (Exception ex)
+			{
+				pinnedImage?.Dispose();
+				MessageBox.Show($"Error pinning capture: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+				return false;
+			}
+		}
+
 		private void SaveSelectedArea()
 		{
 			if (!isScreenshotValid || selectionRectangle.IsEmpty)
@@ -74,7 +109,7 @@ namespace CloudShot
 
 			try
 			{
-				Cursor = Cursors.WaitCursor;
+				SetWaitCursorActive(true);
 
 				using (Bitmap selectedArea = RenderCurrentSelection(false))
 				{
@@ -120,7 +155,7 @@ namespace CloudShot
 			}
 			finally
 			{
-				Cursor = Cursors.Default;
+				SetWaitCursorActive(false);
 			}
 		}
 
@@ -254,6 +289,23 @@ namespace CloudShot
 				if (!uploadScheduled)
 				{
 					DeleteTempFile(tempFile);
+				}
+			}
+		}
+
+		private void NotifyCapturePinned()
+		{
+			if (!settings.ShouldNotify(NotificationCategory.Pin))
+			{
+				return;
+			}
+
+			foreach (Form form in Application.OpenForms)
+			{
+				if (form is MainForm mainForm)
+				{
+					mainForm.ShowNotification("CloudShot", "Capture pinned. It stays on screen until you close it.");
+					return;
 				}
 			}
 		}

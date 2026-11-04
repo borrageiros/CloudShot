@@ -118,6 +118,12 @@ namespace CloudShot.Overlay
 				return true;
 			}
 
+			if (keyData == settings.PinShortcut && hasSelection && isScreenshotValid)
+			{
+				action = CaptureShortcutAction.Pin;
+				return true;
+			}
+
 			if (keyData == settings.UndoShortcut && isScreenshotValid)
 			{
 				action = CaptureShortcutAction.Undo;
@@ -153,6 +159,7 @@ namespace CloudShot.Overlay
 		Close,
 		Copy,
 		Save,
+		Pin,
 		Undo,
 		Ocr,
 		Scp,

@@ -61,6 +61,9 @@ namespace CloudShot
 					SaveSelectedArea();
 					Close();
 					break;
+				case CaptureToolbarAction.Pin:
+					PinSelectedArea();
+					break;
 				case CaptureToolbarAction.Ocr:
 					_ = PerformOcr();
 					break;
@@ -107,31 +110,31 @@ namespace CloudShot
 		{
 			if (isMoveMode)
 			{
-				Cursor = lastMousePosition != Point.Empty && IsPointInsideSelectionRectangle(lastMousePosition)
-					? Cursors.SizeAll
-					: Cursors.Cross;
+				SetOverlayCursor(lastMousePosition != Point.Empty && IsPointInsideSelectionRectangle(lastMousePosition)
+					? OverlayCursorKind.SizeAll
+					: OverlayCursorKind.Cross);
 				return;
 			}
 
 			if (ShouldShowReSelectCursorAt(lastMousePosition))
 			{
-				Cursor = Cursors.Cross;
+				SetOverlayCursor(OverlayCursorKind.Cross);
 				return;
 			}
 
 			switch (currentDrawingMode)
 			{
 				case DrawingToolMode.Pen:
-					Cursor = penCursor;
+					SetOverlayCursor(OverlayCursorKind.Cross);
 					break;
 				case DrawingToolMode.Text:
-					Cursor = Cursors.IBeam;
+					SetOverlayCursor(OverlayCursorKind.IBeam);
 					break;
 				case DrawingToolMode.Eraser:
-					Cursor = Cursors.Default;
+					SetOverlayCursor(OverlayCursorKind.Arrow);
 					break;
 				default:
-					Cursor = Cursors.Cross;
+					SetOverlayCursor(OverlayCursorKind.Cross);
 					break;
 			}
 		}
@@ -195,6 +198,9 @@ namespace CloudShot
 				case CaptureShortcutAction.Save:
 					SaveSelectedArea();
 					Close();
+					break;
+				case CaptureShortcutAction.Pin:
+					PinSelectedArea();
 					break;
 				case CaptureShortcutAction.Undo:
 					UndoLastDrawingLine();

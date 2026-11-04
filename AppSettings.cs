@@ -22,6 +22,7 @@ namespace CloudShot
 		public Keys CancelShortcut { get; set; }
 		public Keys OcrShortcut { get; set; }
 		public Keys ScpShortcut { get; set; }
+		public Keys PinShortcut { get; set; }
 		public Keys ColorPickerShortcut { get; set; }
 
 		public Keys PenToolShortcut { get; set; }
@@ -78,6 +79,7 @@ namespace CloudShot
 		public bool ToolSaveEnabled { get; set; }
 		public bool ToolOcrEnabled { get; set; }
 		public bool ToolScpEnabled { get; set; }
+		public bool ToolPinEnabled { get; set; }
 		public bool ToolCloseEnabled { get; set; }
 
 		public bool ReSelectAreaOnOutsideClick { get; set; }
@@ -91,6 +93,7 @@ namespace CloudShot
 		public bool NotifyOnUpdate { get; set; }
 		public bool NotifyOnOcr { get; set; }
 		public bool NotifyOnScp { get; set; }
+		public bool NotifyOnPin { get; set; }
 		public bool NotifyOnColorPicker { get; set; }
 
 		// Constructor
@@ -109,6 +112,7 @@ namespace CloudShot
 			CancelShortcut = Keys.Escape;
 			OcrShortcut = Keys.Control | Keys.R;
 			ScpShortcut = Keys.Control | Keys.X;
+			PinShortcut = Keys.Control | Keys.K;
 			ColorPickerShortcut = Keys.Control | Keys.V;
 			ResetToolShortcutsToDefaults();
 			StartWithWindows = true;
@@ -131,8 +135,9 @@ namespace CloudShot
 			NotifyOnUpdate = true;
 			NotifyOnOcr = true;
 			NotifyOnScp = true;
+			NotifyOnPin = true;
 			NotifyOnColorPicker = true;
-			SettingsVersion = 10;
+			SettingsVersion = 11;
 		}
 
 		public bool ShouldNotify(NotificationCategory category)
@@ -149,6 +154,7 @@ namespace CloudShot
 				case NotificationCategory.Update: return NotifyOnUpdate;
 				case NotificationCategory.Ocr: return NotifyOnOcr;
 				case NotificationCategory.Scp: return NotifyOnScp;
+				case NotificationCategory.Pin: return NotifyOnPin;
 				case NotificationCategory.ColorPicker: return NotifyOnColorPicker;
 				default: return true;
 			}
@@ -229,6 +235,15 @@ namespace CloudShot
 				NotifyOnColorPicker = true;
 				SettingsVersion = 10;
 			}
+
+			if (SettingsVersion < 11)
+			{
+				ToolPinEnabled = true;
+				if (PinShortcut == Keys.None)
+					PinShortcut = Keys.Control | Keys.K;
+				NotifyOnPin = true;
+				SettingsVersion = 11;
+			}
 		}
 
 		// Load configuration from file
@@ -297,6 +312,7 @@ namespace CloudShot
 		Update,
 		Ocr,
 		Scp,
-		ColorPicker
+		ColorPicker,
+		Pin
 	}
 }

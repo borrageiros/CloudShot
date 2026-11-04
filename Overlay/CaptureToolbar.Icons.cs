@@ -150,12 +150,50 @@ namespace CloudShot.Overlay
 							g.DrawPath(pen, cloud);
 						}
 						break;
+					case CaptureToolbarAction.Pin:
+						DrawToolbarPinIcon(g, iconColor, cx, cy);
+						break;
 					case CaptureToolbarAction.Close:
 						g.DrawLine(pen, cx - 6, cy - 6, cx + 6, cy + 6);
 						g.DrawLine(pen, cx + 6, cy - 6, cx - 6, cy + 6);
 						break;
 				}
 			}
+		}
+
+		private static void DrawToolbarPinIcon(Graphics g, Color color, int cx, int cy)
+		{
+				GraphicsState state = g.Save();
+				
+				g.SmoothingMode = SmoothingMode.AntiAlias;
+
+				g.TranslateTransform(cx, cy);
+				g.RotateTransform(-45);
+
+				using (Pen pen = new Pen(color, 2.0f))
+				{
+						pen.LineJoin = LineJoin.Round;
+						pen.StartCap = LineCap.Round;
+						pen.EndCap = LineCap.Round;
+
+						g.DrawLine(pen, 0, 2f, 0, 9f);
+
+						using (GraphicsPath head = new GraphicsPath())
+						{
+								head.AddLine(-6f, 2f, 6f, 2f);
+								head.AddLine(6f, 2f, 3f, -2f);
+								head.AddLine(3f, -2f, 4.5f, -8f);
+								head.AddLine(4.5f, -8f, -4.5f, -8f);
+								head.AddLine(-4.5f, -8f, -3f, -2f);
+								head.AddLine(-3f, -2f, -6f, 2f);
+
+								head.CloseFigure();
+
+								g.DrawPath(pen, head);
+						}
+				}
+
+				g.Restore(state);
 		}
 
 		private static void DrawToolbarArrowIcon(Graphics g, Color color, int cx, int cy)

@@ -41,17 +41,18 @@ namespace CloudShot
 				Padding = new Padding(0, 0, 0, 12)
 			};
 
-			var actionsTable = BuildShortcutTable(8);
+			var actionsTable = BuildShortcutTable(9);
 			AddTableHeaderCell(actionsTable, 0, 0, "Action");
 			AddTableHeaderCell(actionsTable, 0, 1, "Shortcut");
 
 			txtUndo = AddTableShortcutRow(actionsTable, 1, "Undo last edit");
 			txtSave = AddTableShortcutRow(actionsTable, 2, "Save to computer");
 			txtCopy = AddTableShortcutRow(actionsTable, 3, "Copy to clipboard");
-			txtOcr = AddTableShortcutRow(actionsTable, 4, "Extract text (OCR)");
-			txtScp = AddTableShortcutRow(actionsTable, 5, "Upload via SCP");
-			txtColorPicker = AddTableShortcutRow(actionsTable, 6, "Color picker");
-			txtCancel = AddTableShortcutRow(actionsTable, 7, "Cancel capture");
+			txtPin = AddTableShortcutRow(actionsTable, 4, "Pin capture");
+			txtOcr = AddTableShortcutRow(actionsTable, 5, "Extract text (OCR)");
+			txtScp = AddTableShortcutRow(actionsTable, 6, "Upload via SCP");
+			txtColorPicker = AddTableShortcutRow(actionsTable, 7, "Color picker");
+			txtCancel = AddTableShortcutRow(actionsTable, 8, "Cancel capture");
 
 			var toolsSection = new Label
 			{

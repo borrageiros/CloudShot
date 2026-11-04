@@ -70,7 +70,12 @@ namespace CloudShot
 		private Point colorPickerPoint = Point.Empty;
 		private Color currentDrawingColor = Color.Red;
 
-		private Cursor penCursor = Cursors.Cross;
+		private InvertedCursorRenderer cursorRenderer;
+		private InvertedCursorWindow cursorWindow;
+		private OverlayCursorKind activeCursorKind = OverlayCursorKind.Cross;
+		private bool trackCursor;
+		private bool updatingCursorFromMouse;
+		private bool isWaitCursor;
 		private AppSettings settings;
 		private Rectangle totalScreenBounds;
 
@@ -95,6 +100,7 @@ namespace CloudShot
 			}
 
 			overlayRenderer = new OverlayRenderer();
+			cursorRenderer = new InvertedCursorRenderer();
 			InitializeComponents();
 		}
 
@@ -103,11 +109,11 @@ namespace CloudShot
 			FormBorderStyle = FormBorderStyle.None;
 			StartPosition = FormStartPosition.Manual;
 			TopMost = true;
-			Cursor = Cursors.Cross;
 			BackColor = Color.Black;
 			Opacity = 1.0;
 			ShowInTaskbar = false;
 			DoubleBuffered = true;
+			SetStyle(ControlStyles.Opaque, true);
 			KeyPreview = true;
 
 			if (isScreenshotValid)
@@ -125,10 +131,12 @@ namespace CloudShot
 			captureToolbar.ConfigureShortcuts(settings);
 			captureToolbar.ConfigureVisibleTools(settings);
 			captureToolbar.ActionRequested += CaptureToolbar_ActionRequested;
+			captureToolbar.Cursor = Cursors.Default;
 			captureToolbar.Visible = false;
 			Controls.Add(captureToolbar);
 			captureToolbar.BringToFront();
 			EnsureInitialDrawingModeEnabled();
+			UpdateCursorForCurrentMode();
 
 			KeyDown += ScreenshotOverlay_KeyDown;
 			MouseDown += ScreenshotOverlay_MouseDown;
@@ -166,6 +174,20 @@ namespace CloudShot
 			Activate();
 			Focus();
 			SetForegroundWindow(Handle);
+			cursorWindow = new InvertedCursorWindow(Handle);
+			lastMousePosition = PointToClient(Control.MousePosition);
+			trackCursor = true;
+			SetOverlayCursor(activeCursorKind);
+		}
+
+		protected override void OnMouseLeave(EventArgs e)
+		{
+			base.OnMouseLeave(e);
+			Point client = PointToClient(Control.MousePosition);
+			if (!ClientRectangle.Contains(client) || GetChildAtPoint(client, GetChildAtPointSkip.Invisible) != null)
+			{
+				cursorWindow?.HideCursor();
+			}
 		}
 
 		protected override void OnResize(EventArgs e)
@@ -186,6 +208,11 @@ namespace CloudShot
 
 		protected override void OnClosed(EventArgs e)
 		{
+			Cursor = Cursors.Default;
+			cursorWindow?.Dispose();
+			cursorWindow = null;
+			cursorRenderer?.Dispose();
+			cursorRenderer = null;
 			base.OnClosed(e);
 			screenshot?.Dispose();
 			screenshot = null;

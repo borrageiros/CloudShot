@@ -52,6 +52,7 @@ namespace CloudShot
 		private HotkeyControl txtCancel;
 		private HotkeyControl txtOcr;
 		private HotkeyControl txtScp;
+		private HotkeyControl txtPin;
 		private HotkeyControl txtColorPicker;
 
 		private HotkeyControl txtPenTool;
@@ -113,6 +114,7 @@ namespace CloudShot
 		private CheckBox chkNotifyOnUpdate;
 		private CheckBox chkNotifyOnOcr;
 		private CheckBox chkNotifyOnScp;
+		private CheckBox chkNotifyOnPin;
 		private CheckBox chkNotifyOnColorPicker;
 
 		private readonly Dictionary<CaptureToolbarAction, CheckBox> toolCheckBoxes =
@@ -170,6 +172,7 @@ namespace CloudShot
 			txtCancel.Hotkey = settings.CancelShortcut;
 			txtOcr.Hotkey = settings.OcrShortcut;
 			txtScp.Hotkey = settings.ScpShortcut;
+			txtPin.Hotkey = settings.PinShortcut;
 			txtColorPicker.Hotkey = settings.ColorPickerShortcut;
 
 			txtPenTool.Hotkey = settings.PenToolShortcut;
@@ -223,6 +226,7 @@ namespace CloudShot
 			chkNotifyOnUpdate.Checked = settings.NotifyOnUpdate;
 			chkNotifyOnOcr.Checked = settings.NotifyOnOcr;
 			chkNotifyOnScp.Checked = settings.NotifyOnScp;
+			chkNotifyOnPin.Checked = settings.NotifyOnPin;
 			chkNotifyOnColorPicker.Checked = settings.NotifyOnColorPicker;
 			UpdateNotificationCheckboxesState();
 
@@ -256,6 +260,7 @@ namespace CloudShot
 			settings.CancelShortcut = txtCancel.Hotkey;
 			settings.OcrShortcut = txtOcr.Hotkey;
 			settings.ScpShortcut = txtScp.Hotkey;
+			settings.PinShortcut = txtPin.Hotkey;
 			settings.ColorPickerShortcut = txtColorPicker.Hotkey;
 
 			settings.PenToolShortcut = txtPenTool.Hotkey;
@@ -293,11 +298,12 @@ namespace CloudShot
 			settings.NotifyOnUpdate = chkNotifyOnUpdate.Checked;
 			settings.NotifyOnOcr = chkNotifyOnOcr.Checked;
 			settings.NotifyOnScp = chkNotifyOnScp.Checked;
+			settings.NotifyOnPin = chkNotifyOnPin.Checked;
 			settings.NotifyOnColorPicker = chkNotifyOnColorPicker.Checked;
 
 			foreach (CaptureToolDefinition definition in CaptureToolRegistry.Definitions)
 				definition.SetEnabled(settings, GetToolCheckBox(definition.ToolbarAction));
-			settings.SettingsVersion = 10;
+			settings.SettingsVersion = 11;
 
 			ApplyStartupSetting(settings.StartWithWindows);
 			settings.Save();

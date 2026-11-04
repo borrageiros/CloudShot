@@ -152,6 +152,7 @@ namespace CloudShot
       try
       {
         screenShot = ScreenCaptureService.CaptureAllScreens();
+        CaptureViewer.SetCaptureInProgress(true);
 
         this.Invoke(new Action(() =>
         {
@@ -168,6 +169,7 @@ namespace CloudShot
             MessageBox.Show($"Error showing the overlay: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             screenShot?.Dispose();
             screenShot = null;
+            CaptureViewer.SetCaptureInProgress(false);
           }
         }));
       }
@@ -175,6 +177,7 @@ namespace CloudShot
       {
         MessageBox.Show($"Error capturing screen: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
         screenShot?.Dispose();
+        CaptureViewer.SetCaptureInProgress(false);
       }
     }
 
@@ -184,6 +187,8 @@ namespace CloudShot
       {
         overlay = null;
       }
+
+      CaptureViewer.SetCaptureInProgress(false);
     }
 
     private void OnScreenshotCaptured(object sender, ScreenshotEventArgs e)

@@ -9,7 +9,7 @@
 
 use std::fmt;
 
-use super::{MAX_HISTORY_RANGE, Settings, ToolbarItem, ToolbarPosition};
+use super::{MAX_HISTORY_RANGE, Settings, ToolbarItem, ToolbarPosition, UploadProvider};
 use crate::model::annotation::Tool;
 use crate::model::color::{Color, ColorFormat};
 use crate::model::dotnet_keys::parse_dotnet_keys;
@@ -278,6 +278,7 @@ impl XmlSettings {
                 .map(|(i, _)| *i)
                 .collect(),
             notifications: self.notifications,
+            upload_provider: UploadProvider::for_existing(&self.scp),
             scp: self.scp,
             ..Settings::default()
         };
@@ -449,6 +450,7 @@ mod tests {
         assert_eq!(shortcut(Action::Capture).as_deref(), Some("PrintScreen"));
         assert!(!s.start_with_os);
         assert_eq!(s.scp.host, "root@example.org");
+        assert_eq!(s.upload_provider, UploadProvider::Scp);
         assert_eq!(s.scp.port, 2222);
         assert_eq!(s.scp.key_path, "C:\\Users\\me\\.ssh\\id_ed25519");
         assert_eq!(s.scp.clipboard_text, "https://x.org/s/<image>");
@@ -535,6 +537,7 @@ mod tests {
         assert_eq!(s.default_color, Color::RED);
         assert_eq!(s.scp.port, 0);
         assert_eq!(s.scp.host, "");
+        assert_eq!(s.upload_provider, UploadProvider::Quax);
     }
 
     #[test]

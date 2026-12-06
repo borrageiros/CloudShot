@@ -30,7 +30,9 @@ Use the artefacts from step 1. Compare what you see with
       eyedropper in RGB / HEX / HSL.
 - [ ] Copy, save (PNG and JPEG; cancel keeps the overlay), pin (always on
       top, drag, Esc), OCR with both models (Windows / macOS) in English and
-      Spanish, SCP upload (key with and without passphrase, new host).
+      Spanish, upload to qu.ax (link on the clipboard, chosen expiry) and over SCP
+      (key with and without passphrase, new host); an earlier settings file
+      with an SCP host keeps SCP.
 - [ ] Each notification once, and with notifications off.
 - [ ] Settings: every tab in English and Spanish, Save / Cancel / Reset,
       change the capture shortcut and use it without restarting.

@@ -1,15 +1,17 @@
-//! SCP upload from the overlay: start it, then copy the link, notify or
-//! explain the failure.
+//! Upload from the overlay (qu.ax or SCP, per the settings): start it,
+//! then copy the link, notify or explain the failure.
 //!
-//! Behaviour: docs/BEHAVIOUR.md § Actions, SCP.
+//! Behaviour: docs/BEHAVIOUR.md § Actions, Upload.
 
+use cloudshot::model::quax::Refusal;
 use cloudshot::model::scp::AuthHint;
-use cloudshot::settings::NotificationKind;
+use cloudshot::settings::{NotificationKind, UploadProvider};
 
 use super::{App, outcome_sink};
 use crate::actions::clipboard::Content;
-use crate::actions::scp::{self, Request, ScpError};
-use crate::actions::{Copied, dialog};
+use crate::actions::quax::{self, QuaxError};
+use crate::actions::scp::{self, ScpError};
+use crate::actions::{Copied, UploadError, dialog};
 use crate::i18n::Catalog;
 
 impl App {
@@ -17,11 +19,11 @@ impl App {
     /// uploads in the background.
     pub(super) fn upload(&mut self) {
         let Some(session) = &self.overlay else { return };
-        if self.settings.scp.host.trim().is_empty() {
+        if !self.settings.upload_ready() {
             // The overlay stays open behind the message, so the capture is
             // not lost.
             dialog::error(
-                &self.catalog.t("scp.error_title"),
+                &self.catalog.t("upload.error_title"),
                 &self.catalog.t("scp.not_configured"),
                 session.main_window(),
             );
@@ -31,12 +33,32 @@ impl App {
             return;
         };
         self.close_overlay();
-        let request = Request {
-            image,
-            file_name: cloudshot::model::output::upload_file_name(crate::actions::now()),
-            settings: self.settings.scp.clone(),
-        };
-        scp::run(request, outcome_sink(&self.proxy));
+        let file_name = cloudshot::model::output::upload_file_name(crate::actions::now());
+        let sink = outcome_sink(&self.proxy);
+        match self.settings.upload_provider {
+            UploadProvider::Quax => {
+                let expiry = self.settings.quax_expiry;
+                quax::run(
+                    quax::Request {
+                        image,
+                        file_name,
+                        expiry,
+                    },
+                    sink,
+                );
+            }
+            UploadProvider::Scp => {
+                let settings = self.settings.scp.clone();
+                scp::run(
+                    scp::Request {
+                        image,
+                        file_name,
+                        settings,
+                    },
+                    sink,
+                );
+            }
+        }
     }
 
     /// The upload worker finished successfully.
@@ -56,13 +78,28 @@ impl App {
 
     /// A failed upload always shows a message box, whatever the
     /// notification settings: the capture did not reach the server.
-    pub(super) fn upload_failed(&self, error: &ScpError) {
-        let detail = scp_message(&self.catalog, error);
-        dialog::error(
-            &self.catalog.t("scp.error_title"),
-            &self.catalog.t_args("scp.error", &[("detail", &detail)]),
-            None,
-        );
+    pub(super) fn upload_failed(&self, error: &UploadError) {
+        let text = match error {
+            UploadError::Scp(e) => {
+                let detail = scp_message(&self.catalog, e);
+                self.catalog.t_args("scp.error", &[("detail", &detail)])
+            }
+            UploadError::Quax(e) => quax_message(&self.catalog, e),
+        };
+        dialog::error(&self.catalog.t("upload.error_title"), &text, None);
+    }
+}
+
+/// The localised explanation of a qu.ax failure.
+fn quax_message(catalog: &Catalog, error: &QuaxError) -> String {
+    match error {
+        QuaxError::Network(_) => catalog.t("upload.quax_network"),
+        QuaxError::Refused(Refusal::Status(_, text) | Refusal::NoLink(text))
+            if !text.is_empty() =>
+        {
+            catalog.t_args("upload.quax_refused", &[("message", text)])
+        }
+        QuaxError::Refused(_) | QuaxError::Encode(_) => catalog.t("upload.quax_failed"),
     }
 }
 

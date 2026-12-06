@@ -23,7 +23,7 @@ use russh::keys::{self, HashAlg, PrivateKey, PrivateKeyWithHashAlg, PublicKeyOrC
 use russh::{ChannelMsg, Disconnect};
 use tiny_skia::Pixmap;
 
-use super::{Outcome, OutcomeSink};
+use super::{Outcome, OutcomeSink, UploadError};
 use crate::platform;
 
 /// Longest the TCP connection and key exchange may take.
@@ -119,7 +119,7 @@ pub(crate) fn run(request: Request, sink: OutcomeSink) {
             },
             Err(e) => {
                 tracing::warn!(error = %e, "SCP upload failed");
-                Outcome::UploadFailed(e)
+                Outcome::UploadFailed(UploadError::Scp(e))
             }
         };
         tracing::info!(

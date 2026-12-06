@@ -1,12 +1,37 @@
-//! SCP tab: host, port, remote folder, key file, passphrase (kept in the
-//! OS keychain) and clipboard text.
+//! Upload tab: the provider (qu.ax or SCP); for qu.ax how long uploads are
+//! kept, for SCP host, port,
+//! remote folder, key file, passphrase (kept in the OS keychain) and
+//! clipboard text.
 
+use cloudshot::settings::{Expiry, UploadProvider};
 use eframe::egui;
 
 use super::{Passphrase, SettingsApp, section};
 
 pub(super) fn show(app: &mut SettingsApp, ui: &mut egui::Ui) {
     let t = |key: &str| app.catalog.t(&format!("settings.scp.{key}"));
+    let provider = &mut app.edited.upload_provider;
+    section(ui, &t("provider"), &t("provider_hint"), |ui| {
+        ui.horizontal(|ui| {
+            for p in UploadProvider::ALL {
+                ui.radio_value(provider, p, t(&format!("provider_{}", p.name())));
+            }
+        });
+    });
+    if *provider == UploadProvider::Quax {
+        let expiry = &mut app.edited.quax_expiry;
+        section(ui, &t("expiry"), &t("quax_hint"), |ui| {
+            let name = |e: Expiry| t(&format!("expiry_{}", e.name()));
+            egui::ComboBox::from_id_salt("quax_expiry")
+                .selected_text(name(*expiry))
+                .show_ui(ui, |ui| {
+                    for e in Expiry::ALL {
+                        ui.selectable_value(expiry, e, name(e));
+                    }
+                });
+        });
+        return;
+    }
     let scp = &mut app.edited.scp;
 
     section(ui, &t("connection"), &t("connection_hint"), |ui| {

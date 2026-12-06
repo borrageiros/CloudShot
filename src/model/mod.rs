@@ -10,6 +10,7 @@ pub mod ocr;
 pub mod output;
 pub mod overlay;
 pub mod pin;
+pub mod quax;
 pub mod scp;
 pub mod selection;
 pub mod shortcuts;

@@ -33,6 +33,7 @@ src/
     ocr.rs            OCR languages, Tesseract arguments, upscale, text cleanup, preview
     pin.rs            pinned-capture window layout and press handling
     ssh_config.rs     ssh_config subset: Host / Match / Include, first value wins
+    quax.rs           qu.ax upload form, expiry and answer
     scp.rs            SCP destination resolution, remote command,
                       wire format, clipboard link, authentication hints
     overlay/          capture overlay state machine (mod.rs state + queries,
@@ -61,7 +62,7 @@ src/
   app/              tray app (binary)
     mod.rs            winit event loop, AppEvent, capture orchestration, settings reload
     commands.rs       overlay commands → copy / save / pin, worker results, notifications, errors
-    upload.rs         SCP upload: start, link + notification, localised failure message
+    upload.rs         upload (qu.ax or SCP): start, link + notification, localised failure message
     update.rs         startup update check → notification + tray entry
     instance.rs       single instance + request forwarding (local socket),
                       also the settings window's "reload"
@@ -79,15 +80,16 @@ src/
                     (only the changed area where the platform keeps the last frame)
   settings_ui/      settings window (eframe/egui, `--settings`): mod.rs (state,
                     save / reset, passphrase via the keychain), one file per tab
-                    (general, shortcuts, scp, notifications, about), keys.rs
+                    (general, shortcuts, scp = Upload tab, notifications, about), keys.rs
                     (egui key → Shortcut)
   actions/          worker-thread side effects (binary): clipboard.rs (arboard, one
                     long-lived owner thread), save.rs (rfd dialog + PNG/JPEG encoding),
                     notify.rs (notification worker), dialog.rs (message boxes),
                     ocr.rs (Tesseract discovery + subprocess with timeout),
                     scp.rs (russh client: ssh config, agent + keys, known_hosts,
-                    SCP transfer, timeouts), update.rs (GitHub latest release
-                    over HTTPS, download page)
+                    SCP transfer, timeouts), quax.rs (qu.ax upload),
+                    https.rs (shared HTTPS client), update.rs (GitHub latest
+                    release over HTTPS, download page)
   platform/         per-OS implementations (binary only)
     windows.rs, macos.rs   tray via tray_icon_backend.rs; capture via windows_capture.rs
                       (one GDI copy of the virtual desktop) and xcap_backend.rs (macOS)
@@ -174,7 +176,7 @@ Rules:
 - The **main thread** runs the winit event loop and owns every window.
 - Tray, global hotkey and IPC send events into the loop through an
   `EventLoopProxy`.
-- Slow work (OCR, SCP, update check, file I/O) runs on worker threads and
+- Slow work (OCR, uploads, update check, file I/O) runs on worker threads and
   reports back through the proxy. **Never block the main thread on I/O.**
 - One process instance. A second launch (`cloudshot`, `cloudshot --capture`)
   forwards its request to the running instance and exits.
@@ -224,4 +226,5 @@ Rules:
 | OCR | Tesseract executable: bundled in `tesseract/` under `platform::resource_dir` (Windows/macOS packages; models in `tessdata/` = fast and `tessdata_best/`, chosen by `[ocr] model`), else `PATH`, else the installer locations (`platform::tesseract_locations`); Linux packages depend on the system `tesseract-ocr` |
 | Update check | `GET https://api.github.com/repos/borrageiros/CloudShot/releases/latest` (`ureq`, rustls on ring, certificates from the OS trust store, 10 s), once at startup and from Settings → About; links open the download page with `webbrowser` |
 | SSH | embedded (`russh`), reads `~/.ssh/config` (+ `Include`), keys, the SSH agent, and `~/.ssh/known_hosts` (new hosts appended: accept-new) |
+| qu.ax upload | `POST https://qu.ax/upload` (`multipart/form-data`: `files[]`, `expiry` in days or -1; anonymous; JSON answer; same HTTPS client as the update check, 120 s) |
 | SCP key passphrase | OS keychain, service `CloudShot`, account `scp-key-passphrase` (Windows generic credential `CloudShot:scp-key-passphrase`) |

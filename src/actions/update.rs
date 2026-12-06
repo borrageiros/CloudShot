@@ -3,12 +3,10 @@
 //! The comparison rules are in `model::update`; this only does the HTTPS
 //! request, on the caller's worker thread, with a 10 s timeout.
 
-use std::sync::Arc;
 use std::time::Duration;
 
 use cloudshot::model::update::{self, InvalidTag, Status};
 use serde::Deserialize;
-use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
 
 /// 10 s for the whole request.
 const TIMEOUT: Duration = Duration::from_secs(10);
@@ -62,28 +60,11 @@ pub(crate) fn open_download_page() {
     });
 }
 
-#[expect(
-    deprecated,
-    reason = "rustls deprecates its ring provider for lacking post-quantum key exchange; \
-              aws-lc-rs would need CMake / NASM on all 6 targets, and ring already ships for russh"
-)]
 fn latest_tag() -> Result<String, UpdateError> {
-    // Certificates come from the OS trust store.
-    let tls = TlsConfig::builder()
-        .provider(TlsProvider::Rustls)
-        .root_certs(RootCerts::PlatformVerifier)
-        .unversioned_rustls_crypto_provider(Arc::new(rustls::crypto::ring::default_provider()))
-        .build();
-    let agent = ureq::Agent::config_builder()
-        .tls_config(tls)
-        .timeout_global(Some(TIMEOUT))
-        .user_agent(update::USER_AGENT)
-        .accept("application/vnd.github+json")
-        .http_status_as_error(false)
-        .build()
-        .new_agent();
+    let agent = super::https::agent(TIMEOUT, update::USER_AGENT);
     let mut response = agent
         .get(update::LATEST_RELEASE_URL)
+        .header("Accept", "application/vnd.github+json")
         .call()
         .map_err(|e| UpdateError::Network(e.to_string()))?;
     let status = response.status().as_u16();

@@ -49,7 +49,7 @@ eframe = { version = "0.38", default-features = false, features = ["glow", "x11"
 # the OS trust store (webpki-roots is CDLA-licensed); no default features (aws-lc-rs, gzip).
 ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "platform-verifier", "json"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }  # crypto provider handed to ureq
-serde_json = "1"   # GitHub release JSON
+serde_json = "1"   # GitHub release and qu.ax upload answers (JSON)
 webbrowser = "1"   # opens the download page (already used by eframe for links)
 
 # Tray on Windows and macOS; screen capture on macOS, the monitor list on Windows

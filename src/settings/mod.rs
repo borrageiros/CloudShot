@@ -16,6 +16,7 @@ use crate::model::color::{Color, ColorFormat};
 use crate::model::ocr::{DEFAULT_LANGUAGES, OcrModel};
 use crate::model::overlay::palette::DEFAULT_COLORS;
 pub use crate::model::overlay::palette::MAX_COLORS as MAX_PALETTE_COLORS;
+pub use crate::model::quax::Expiry;
 use crate::model::shortcuts::{Bindings, KeyStyle};
 pub use crate::model::toolbar::{ToolbarItem, ToolbarPosition};
 
@@ -53,6 +54,10 @@ pub struct Settings {
     pub hidden_toolbar_items: Vec<ToolbarItem>,
     /// Notification switches.
     pub notifications: Notifications,
+    /// Where the Upload button sends captures.
+    pub upload_provider: UploadProvider,
+    /// How long qu.ax keeps uploads.
+    pub quax_expiry: Expiry,
     /// SCP upload target. The passphrase lives in the OS keychain.
     pub scp: Scp,
     /// Tesseract languages for OCR, in order of preference (`spa`, `eng`).
@@ -84,6 +89,8 @@ impl Settings {
             max_history: 100,
             hidden_toolbar_items: Vec::new(),
             notifications: Notifications::default(),
+            upload_provider: UploadProvider::Quax,
+            quax_expiry: Expiry::Week,
             scp: Scp::default(),
             ocr_languages: DEFAULT_LANGUAGES.iter().map(|l| l.to_string()).collect(),
             ocr_model: OcrModel::Fast,
@@ -114,9 +121,57 @@ impl Settings {
         out
     }
 
+    /// Whether uploads can run: qu.ax always, SCP once a host is set.
+    pub fn upload_ready(&self) -> bool {
+        match self.upload_provider {
+            UploadProvider::Quax => true,
+            UploadProvider::Scp => !self.scp.host.trim().is_empty(),
+        }
+    }
+
     /// Whether a toolbar button is shown.
     pub fn toolbar_item_visible(&self, item: ToolbarItem) -> bool {
         !self.hidden_toolbar_items.contains(&item)
+    }
+}
+
+/// Where captures are uploaded.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum UploadProvider {
+    /// qu.ax: anonymous, public links, nothing to configure.
+    #[default]
+    Quax,
+    /// The user's own server over SCP ([`Scp`]).
+    Scp,
+}
+
+impl UploadProvider {
+    /// Both providers, in menu order.
+    pub const ALL: [Self; 2] = [Self::Quax, Self::Scp];
+
+    /// Name in the settings file.
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Quax => "quax",
+            Self::Scp => "scp",
+        }
+    }
+
+    /// Parses [`Self::name`], ignoring case.
+    pub fn from_name(name: &str) -> Option<Self> {
+        Self::ALL
+            .into_iter()
+            .find(|p| p.name().eq_ignore_ascii_case(name.trim()))
+    }
+
+    /// The provider of a settings file without one: SCP when a host is
+    /// already set up, so an update keeps uploading where it did.
+    pub fn for_existing(scp: &Scp) -> Self {
+        if scp.host.trim().is_empty() {
+            Self::Quax
+        } else {
+            Self::Scp
+        }
     }
 }
 
@@ -255,5 +310,31 @@ mod tests {
         assert_eq!(cleaned, [Color::rgb(1, 2, 3), Color::WHITE]);
         let many = (0..=40u8).map(|i| Color::rgb(i, 0, 0));
         assert_eq!(Settings::clean_palette(many).len(), MAX_PALETTE_COLORS);
+    }
+
+    #[test]
+    fn upload_defaults_to_quax_for_a_week_and_keeps_a_configured_scp() {
+        let mut s = Settings::default();
+        assert_eq!(s.upload_provider, UploadProvider::Quax);
+        assert_eq!(s.quax_expiry, Expiry::Week);
+        assert!(s.upload_ready());
+        s.upload_provider = UploadProvider::Scp;
+        assert!(!s.upload_ready(), "SCP needs a host");
+        s.scp.host = "me@example.org".into();
+        assert!(s.upload_ready());
+        assert_eq!(UploadProvider::for_existing(&s.scp), UploadProvider::Scp);
+        assert_eq!(
+            UploadProvider::for_existing(&Scp::default()),
+            UploadProvider::Quax
+        );
+        assert_eq!(
+            UploadProvider::from_name(" SCP "),
+            Some(UploadProvider::Scp)
+        );
+        assert_eq!(UploadProvider::from_name("imgur"), None);
+        assert_eq!(
+            UploadProvider::from_name("quax"),
+            Some(UploadProvider::Quax)
+        );
     }
 }

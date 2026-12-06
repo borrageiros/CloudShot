@@ -143,7 +143,7 @@ committed (`render::draw_element`, anti-aliased).
 3. Copy, Save, OCR, Upload, Pin, Cancel.
 
 **Visibility:** each button can be hidden in Settings. Upload also requires a
-non-empty SCP host.
+ready provider: always with qu.ax, a non-empty host with SCP.
 
 **Placement**
 1. Try the preferred side first (default Top), then Top, Bottom, Left, Right.
@@ -234,7 +234,7 @@ Only the configured shortcuts count: there are no hidden aliases.
 5. Copy, Save and Pin need a selection. Copy closes the overlay; Save closes
    it only when the file was written.
 6. Undo.
-7. OCR and SCP need a selection.
+7. OCR and Upload need a selection.
 
 ## Actions
 
@@ -287,14 +287,22 @@ Only the configured shortcuts count: there are no hidden aliases.
 - Errors are specific: Tesseract not found, language data missing, timed
   out.
 
-**SCP**
+**Upload**
+- Goes to the provider of `upload.provider`: qu.ax (default) or SCP.
 - File name: `cloudshot_yyyyMMdd_HHmmss.png` (local time), with annotations.
 - The overlay closes and the upload runs in the background.
-- After success, if the clipboard text template contains `<image>`, the
-  clipboard gets the template with `<image>` replaced by the file name.
-- Notification: "SCP Upload Complete" / "Image {file} uploaded
+- qu.ax: anonymous upload to `https://qu.ax/upload` (HTTPS, 120 s in
+  all) with the expiry of `upload.expiry`. Its JSON answer (`success`
+  true) gives the link `https://qu.ax/<id>` in `files[0].url`, which goes
+  to the clipboard as it is. Any other answer is a failure, shown with the server's text (first 200
+  characters).
+- SCP: after success, if the clipboard text template contains `<image>`,
+  the clipboard gets the template with `<image>` replaced by the file name.
+- Notification: "Upload Complete" / "Image {file} uploaded
   successfully." (+ "The link has been copied to the clipboard." only when
   it was).
+- If the provider is not ready (SCP without host), the shortcut shows "SCP
+  is not configured" and the overlay stays open.
 - Failure: always a dialog with the reason, whatever the notification
   settings. Permission denials add hints: the host resolved from the ssh
   config, "use user@server or an ssh config alias", "set the key
@@ -313,7 +321,7 @@ All are gated by the master switch and a per-category flag (default on).
 | Copy | CloudShot | Screenshot copied to clipboard |
 | Save | CloudShot | Screenshot saved to file. |
 | Ocr | Text extracted | The text has been copied to the clipboard:\n{preview} |
-| Scp | SCP Upload Complete | Image {file} uploaded successfully.[\nThe link has been copied to the clipboard.] |
+| Scp | Upload Complete | Image {file} uploaded successfully.[\nThe link has been copied to the clipboard.] |
 | Pin | CloudShot | Capture pinned. It stays on screen until you close it. |
 | ColorPicker | Color Picked | Color {FORMAT}: {value}\nCopied to clipboard. |
 | Update | CloudShot | A new version ({ver}) is available. Click to download. → opens https://borrageiros.github.io/CloudShot/ (macOS cannot report the click, so its text points to the menu bar entry) |
@@ -342,6 +350,8 @@ shortcut, autostart).
 | `overlay.max_history` | 100 (clamped to 1–1000) |
 | `toolbar.*` | every button visible |
 | `notifications.*` | all on |
+| `upload.provider` | `quax` (also `scp`). Missing or unknown in a file whose `scp.host` is set: `scp`, so an update keeps uploading to the same server |
+| `upload.expiry` | `7d` (also `1d`, `30d`, `1y`, `permanent`; unknown values become `7d`) |
 | `scp.host` `scp.remote_path` `scp.key_path` `scp.clipboard_text` | "" |
 | `scp.port` | 22 |
 | `ocr.languages` | `spa`, `eng` |
@@ -356,7 +366,7 @@ The SCP key passphrase is not in the file: it is kept in the OS keychain
 |---|---|
 | General | start at login; language; colour format; default colour; palette (add, change, remove, restore the defaults); default tool; toolbar position; re-select on outside click; history; OCR languages and model; 19 toolbar check boxes in 3 columns |
 | Shortcuts | the global capture shortcut, 9 actions and 10 tools; each row can be recorded, set to its default or cleared; a combination used by another overlay action is refused. Print Screen and Pause cannot be recorded (the toolkit has no key for them) |
-| SCP | host (`root@server.com`), port, remote path (`/var/www/screenshots/`), key path + Browse, passphrase + show toggle, clipboard text (`https://my-server.com/screenshots/<image>`) |
+| Upload | provider (qu.ax / My server (SCP)); qu.ax shows how long images are kept (1 day, 7 days, 30 days, 1 year, permanent) and a note that links are public until they expire; SCP shows host (`root@server.com`), port, remote path (`/var/www/screenshots/`), key path + Browse, passphrase + show toggle, clipboard text (`https://my-server.com/screenshots/<image>`) |
 | Notifications | master switch + 7 categories, disabled when the master is off |
 | About | version; links to GitHub, borrageiros.com and the download page; "Check for updates" |
 

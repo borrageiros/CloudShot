@@ -10,7 +10,10 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 
 use super::ToolbarPosition;
-use super::{MAX_HISTORY_RANGE, Notifications, SCHEMA_VERSION, Scp, Settings, ToolbarItem};
+use super::{
+    Expiry, MAX_HISTORY_RANGE, Notifications, SCHEMA_VERSION, Scp, Settings, ToolbarItem,
+    UploadProvider,
+};
 use crate::model::annotation::Tool;
 use crate::model::color::{Color, ColorFormat};
 use crate::model::ocr::{OcrModel, is_valid_language};
@@ -60,8 +63,20 @@ struct File {
     #[serde(default)]
     shortcuts: BTreeMap<String, String>,
     notifications: NotificationsFile,
+    /// A missing table is not the default provider: it means a file
+    /// written before providers existed (see `UploadProvider::for_existing`).
+    #[serde(default)]
+    upload: UploadFile,
     scp: ScpFile,
     ocr: OcrFile,
+}
+
+#[derive(Debug, Default, Serialize, Deserialize)]
+struct UploadFile {
+    /// `quax` or `scp`.
+    provider: Option<String>,
+    /// qu.ax expiry: `1d`, `7d`, `30d`, `1y` or `permanent`.
+    expiry: Option<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -168,6 +183,10 @@ impl From<&Settings> for File {
                 })
                 .collect(),
             notifications: s.notifications.into(),
+            upload: UploadFile {
+                provider: Some(s.upload_provider.name().to_string()),
+                expiry: Some(s.quax_expiry.name().to_string()),
+            },
             scp: s.scp.clone().into(),
             ocr: OcrFile {
                 languages: s.ocr_languages.clone(),
@@ -240,6 +259,21 @@ fn invalid(key: &str, value: &str) -> SettingsError {
 
 pub(super) fn parse(text: &str, style: KeyStyle) -> Result<Settings, SettingsError> {
     let f: File = toml::from_str(text).map_err(|e| SettingsError::Syntax(e.to_string()))?;
+    let scp: Scp = f.scp.into();
+    // Unknown providers and expiries fall back like a missing value: an
+    // upload choice must not cost the user every other setting.
+    let upload_provider = f
+        .upload
+        .provider
+        .as_deref()
+        .and_then(UploadProvider::from_name)
+        .unwrap_or_else(|| UploadProvider::for_existing(&scp));
+    let quax_expiry = f
+        .upload
+        .expiry
+        .as_deref()
+        .and_then(Expiry::from_name)
+        .unwrap_or_default();
     let mut s = Settings {
         language: Some(f.language.trim().to_string()).filter(|l| !l.is_empty()),
         start_with_os: f.start_with_os,
@@ -262,7 +296,9 @@ pub(super) fn parse(text: &str, style: KeyStyle) -> Result<Settings, SettingsErr
             .unwrap_or(usize::MAX)
             .clamp(*MAX_HISTORY_RANGE.start(), *MAX_HISTORY_RANGE.end()),
         notifications: f.notifications.into(),
-        scp: f.scp.into(),
+        upload_provider,
+        quax_expiry,
+        scp,
         ocr_model: OcrModel::from_name(&f.ocr.model)
             .ok_or_else(|| invalid("ocr.model", &f.ocr.model))?,
         ocr_languages: ocr_languages(f.ocr.languages)?,
@@ -455,6 +491,33 @@ mod tests {
         let many: Vec<String> = (0..40).map(|i| format!("\"#0000{i:02X}\"")).collect();
         let s = parse(&format!("[overlay]\npalette = [{}]", many.join(", "))).unwrap();
         assert_eq!(s.palette.len(), 28);
+    }
+
+    #[test]
+    fn upload_provider_is_read_or_kept_for_a_configured_scp() {
+        assert_eq!(parse("").unwrap().upload_provider, UploadProvider::Quax);
+        // A file from before providers existed, with SCP set up: still SCP.
+        let s = parse("[scp]\nhost = \"me@example.org\"").unwrap();
+        assert_eq!(s.upload_provider, UploadProvider::Scp);
+        let s =
+            parse("[upload]\nprovider = \"quax\"\nexpiry = \"1y\"\n[scp]\nhost = \"h\"").unwrap();
+        assert_eq!(
+            (s.upload_provider, s.quax_expiry),
+            (UploadProvider::Quax, Expiry::Year)
+        );
+        let back = parse(&write(&s).unwrap()).unwrap();
+        assert_eq!(
+            (back.upload_provider, back.quax_expiry),
+            (UploadProvider::Quax, Expiry::Year)
+        );
+        // Unknown values fall back instead of failing the file.
+        let s = parse("[upload]\nprovider = \"imgur\"\nexpiry = \"2w\"").unwrap();
+        assert_eq!(
+            (s.upload_provider, s.quax_expiry),
+            (UploadProvider::Quax, Expiry::Week)
+        );
+        let s = parse("[upload]\nprovider = \"imgur\"\n[scp]\nhost = \"h\"").unwrap();
+        assert_eq!(s.upload_provider, UploadProvider::Scp);
     }
 
     #[test]

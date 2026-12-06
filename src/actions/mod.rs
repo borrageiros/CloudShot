@@ -7,8 +7,10 @@
 
 pub(crate) mod clipboard;
 pub(crate) mod dialog;
+mod https;
 pub(crate) mod notify;
 pub(crate) mod ocr;
+pub(crate) mod quax;
 pub(crate) mod save;
 pub(crate) mod scp;
 pub(crate) mod update;
@@ -70,7 +72,16 @@ pub(crate) enum Outcome {
         link: Option<String>,
     },
     /// The upload failed.
-    UploadFailed(scp::ScpError),
+    UploadFailed(UploadError),
+}
+
+/// Why an upload failed, by provider.
+#[derive(Debug)]
+pub(crate) enum UploadError {
+    /// SCP to the user's server.
+    Scp(scp::ScpError),
+    /// qu.ax.
+    Quax(quax::QuaxError),
 }
 
 /// Receives [`Outcome`]s on a worker thread.

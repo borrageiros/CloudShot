@@ -411,14 +411,13 @@ fn types_text(m: ModifiersState) -> bool {
 
 /// Overlay settings from the app settings.
 fn config(s: &Settings) -> Config {
-    let scp_configured = !s.scp.host.trim().is_empty();
     Config {
         reselect_on_outside_click: s.reselect_on_outside_click,
         bindings: s.shortcuts.clone(),
-        // Upload also needs an SCP host.
+        // Upload also needs a usable provider (SCP: a host).
         toolbar_items: ToolbarItem::all()
             .filter(|i| s.toolbar_item_visible(*i))
-            .filter(|i| *i != ToolbarItem::Scp || scp_configured)
+            .filter(|i| *i != ToolbarItem::Scp || s.upload_ready())
             .collect(),
         toolbar_position: s.toolbar_position,
         default_tool: s.default_tool,
@@ -506,8 +505,10 @@ mod tests {
     }
 
     #[test]
-    fn upload_needs_an_scp_host() {
+    fn upload_shows_with_quax_or_an_scp_host() {
         let mut s = Settings::default();
+        assert!(config(&s).toolbar_items.contains(&ToolbarItem::Scp));
+        s.upload_provider = cloudshot::settings::UploadProvider::Scp;
         assert!(!config(&s).toolbar_items.contains(&ToolbarItem::Scp));
         s.scp.host = "server".into();
         assert!(config(&s).toolbar_items.contains(&ToolbarItem::Scp));

@@ -2,7 +2,7 @@
 
 Lightweight screenshot tool for Windows, Linux and macOS. Capture a region,
 annotate it, copy or save it, extract text with OCR, pin it on screen, or
-upload it via SCP.
+upload it to qu.ax or your own server (SCP).
 
 ![CloudShot capture preview](https://raw.githubusercontent.com/borrageiros/CloudShot/refs/heads/main/assets/screenshot.png)
 
@@ -27,7 +27,7 @@ Each release also lists the `SHA256SUMS.txt` of its files.
 - Color picker with zoom preview (RGB, HEX, HSL)
 - OCR (text recognition) with clipboard copy, in English and Spanish out of the box
 - Pin a capture in a floating window that stays on top
-- SCP upload with a built-in SSH client (toolbar button appears only when a host is configured)
+- Upload with one click to qu.ax (no setup) or to your own server over SCP with a built-in SSH client; the link is copied to the clipboard
 - Configurable keyboard shortcuts, including the capture shortcut
 - English and Spanish interface
 - Optional start at login
@@ -71,7 +71,7 @@ tool has a configurable keyboard shortcut in Settings.
 | Undo | `Ctrl+Z` | `Cmd+Z` |
 | Pin | `Ctrl+K` | `Cmd+K` |
 | OCR | `Ctrl+R` | `Cmd+R` |
-| Upload via SCP | `Ctrl+X` | `Cmd+X` |
+| Upload | `Ctrl+X` | `Cmd+X` |
 | Color picker | `Ctrl+V` | `Cmd+V` |
 | Pen | `P` | `P` |
 | Rectangle | `R` | `R` |
@@ -94,7 +94,7 @@ Open **Settings** from the tray menu (or run `cloudshot --settings`).
 
 - **General** — start at login, language, color picker format, default drawing color, palette colors, default tool, toolbar position, history size, OCR languages and model, toolbar tool visibility
 - **Shortcuts** — the capture shortcut and every overlay key
-- **SCP** — upload configuration
+- **Upload** — qu.ax (and how long it keeps images) or your server (SCP) and its configuration
 - **Notifications** — which actions show a notification
 - **About** — version, links and "Check for updates"
 
@@ -110,8 +110,8 @@ Settings are saved in `settings.toml`:
 
 In **General → Toolbar tools**, enable or disable each toolbar button. The
 capture toolbar resizes automatically based on the visible tools. The
-**Upload** button is shown only when the tool is enabled **and** an SCP host
-is configured.
+**Upload** button is shown only when the tool is enabled **and** the upload
+is ready: always with qu.ax, once a host is configured with SCP.
 
 ### OCR
 
@@ -128,7 +128,18 @@ Text recognition uses [Tesseract](https://github.com/tesseract-ocr/tesseract).
 (default `spa, eng`). Other languages need their Tesseract data
 (`<code>.traineddata`); languages without data are skipped.
 
-### SCP
+### Upload
+
+**Settings → Upload** chooses where the **Upload** button sends the capture:
+
+- **qu.ax** (default): anonymous upload, nothing to set up. The link is
+  copied to the clipboard. Anyone with the link can see the image until it
+  expires (1 day, 7 days — the default —, 30 days, 1 year or permanent);
+  it cannot be deleted from CloudShot.
+- **My server (SCP)**: your own server, configured below. If you already
+  had an SCP host set up, CloudShot keeps using it after updating.
+
+#### SCP
 
 Uploads use a built-in SSH client: no OpenSSH installation is needed.
 

@@ -72,7 +72,7 @@ title = "Color copiado"
 body = "Color {format}: {value}\nCopiado al portapapeles."
 
 [notify.scp]
-title = "Subida SCP completada"
+title = "Subida completada"
 body = "La imagen {file} se ha subido correctamente."
 
 [notify.update]
@@ -81,11 +81,16 @@ body = "Hay una nueva versión ({version}) disponible. Haz clic para descargarla
 body_tray = "Hay una nueva versión ({version}) disponible. Descárgala desde el menú de CloudShot en la barra de menús."
 
 [notify.scp_link]
-title = "Subida SCP completada"
+title = "Subida completada"
 body = "La imagen {file} se ha subido correctamente.\nEl enlace se ha copiado al portapapeles."
 
+[upload]
+error_title = "Error al subir"
+quax_network = "No se pudo conectar con qu.ax. Comprueba tu conexión a internet y vuelve a intentarlo."
+quax_refused = "qu.ax no aceptó la imagen:\n{message}"
+quax_failed = "La subida a qu.ax ha fallado."
+
 [scp]
-error_title = "Error de SCP"
 error = "Error al subir por SCP:\n{detail}"
 not_configured = "SCP no está configurado.\nAbre los ajustes e indica al menos el host de destino."
 destination = "El host SCP no es válido. Usa usuario@servidor o un alias de tu configuración SSH."
@@ -98,7 +103,7 @@ host_key_changed = "La clave de {host} no coincide con la de known_hosts. Puede 
 auth = "Permiso denegado para {user}@{host}."
 hint_resolved = "Host resuelto desde la configuración SSH: {alias}"
 hint_user = "Prueba a poner como host usuario@servidor (por ejemplo root@203.0.113.7) o un alias de la configuración SSH."
-hint_passphrase = "Tu clave privada tiene frase de contraseña. Guárdala en Ajustes → SCP → Frase de contraseña, o añade la clave a tu agente SSH."
+hint_passphrase = "Tu clave privada tiene frase de contraseña. Guárdala en Ajustes → Subida → Frase de contraseña, o añade la clave a tu agente SSH."
 remote = "El servidor rechazó el archivo:\n{message}"
 timeout = "La subida ha tardado demasiado y se ha detenido."
 failed = "La subida ha fallado."
@@ -133,7 +138,7 @@ no = "No"
 save_failed = "No se pudieron guardar los ajustes: {error}"
 tab_general = "General"
 tab_shortcuts = "Atajos"
-tab_scp = "SCP"
+tab_scp = "Subida"
 tab_notifications = "Notificaciones"
 tab_about = "Acerca de"
 
@@ -198,12 +203,23 @@ save = "Guardar en el equipo"
 copy = "Copiar al portapapeles"
 pin = "Fijar la captura"
 ocr = "Extraer texto (OCR)"
-scp = "Subir por SCP"
+scp = "Subir"
 color_picker = "Cuentagotas"
 cancel = "Cancelar la captura"
 move = "Mover la selección"
 
 [settings.scp]
+provider = "Servicio"
+provider_hint = "Dónde envía la captura el botón Subir. El enlace se copia al portapapeles."
+provider_quax = "qu.ax"
+provider_scp = "Mi servidor (SCP)"
+expiry = "Conservar la imagen"
+quax_hint = "Subida anónima a qu.ax: no hay nada que configurar. Cualquiera con el enlace puede ver la imagen hasta que caduque; no se puede borrar desde CloudShot. qu.ax puede eliminar archivos \"permanentes\" que nadie abra en mucho tiempo."
+expiry_1d = "1 día"
+expiry_7d = "7 días"
+expiry_30d = "30 días"
+expiry_1y = "1 año"
+expiry_permanent = "Permanente"
 connection = "Conexión"
 connection_hint = "El host admite usuario@servidor o un alias de ~/.ssh/config."
 host = "Host"
@@ -230,13 +246,13 @@ events_hint = "Elige qué acciones muestran una notificación."
 copy = "Avisar al copiar al portapapeles"
 save = "Avisar al guardar en un archivo"
 ocr = "Avisar al extraer texto (OCR)"
-scp = "Avisar al subir por SCP"
+scp = "Avisar al subir"
 pin = "Avisar al fijar una captura"
 color_picker = "Avisar al tomar un color"
 update = "Avisar de nuevas versiones"
 
 [settings.about]
-description = "Herramienta ligera de capturas de pantalla con anotaciones, OCR y subida por SCP."
+description = "Herramienta ligera de capturas de pantalla con anotaciones, OCR y subida."
 version = "Versión {version}"
 github = "Repositorio en GitHub"
 website = "Web del autor"

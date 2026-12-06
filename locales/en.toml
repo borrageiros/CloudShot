@@ -1,0 +1,259 @@
+# English catalogue: the source of truth. Every key must exist in every
+# locale (checked by the i18n tests). Placeholders use {name}.
+
+[app]
+name = "CloudShot"
+
+[language]
+# The language's own name, for the language menu.
+name = "English"
+
+[tray]
+tooltip = "CloudShot"
+capture = "Capture Screen"
+settings = "Settings"
+exit = "Exit"
+# First entry when a newer version exists; opens the download page.
+update = "Download CloudShot {version}"
+
+[hotkey]
+# Shown by the desktop when it asks the user to confirm the global shortcut
+# (Wayland GlobalShortcuts portal).
+capture_description = "Capture the screen"
+
+[toolbar]
+# Tooltip of a toolbar button that has a keyboard shortcut.
+tooltip = "{label} ({shortcut})"
+pen = "Pen"
+eraser = "Eraser"
+rectangle = "Rectangle"
+filled_rectangle = "Filled rectangle"
+pixelate = "Pixelate"
+arrow = "Arrow"
+highlighter = "Highlighter"
+line = "Line"
+steps = "Steps"
+text = "Text"
+move = "Move"
+color = "Color"
+undo = "Undo"
+copy = "Copy"
+save = "Save"
+ocr = "OCR"
+scp = "Upload"
+pin = "Pin"
+close = "Cancel"
+
+[overlay]
+eyedropper_hint = "Click to copy to clipboard"
+
+[pin]
+title = "Pinned capture"
+on_top = "Always on top"
+
+[save]
+filter_png = "PNG Image (*.png)"
+filter_jpeg = "JPEG Image (*.jpg)"
+filter_all = "All files (*.*)"
+
+[notify.copy]
+title = "CloudShot"
+body = "Screenshot copied to clipboard"
+
+[notify.save]
+title = "CloudShot"
+body = "Screenshot saved to file."
+
+[notify.pin]
+title = "CloudShot"
+body = "Capture pinned. It stays on screen until you close it."
+
+[notify.ocr]
+title = "Text extracted"
+body = "The text has been copied to the clipboard:\n{preview}"
+
+[notify.color]
+title = "Color Picked"
+body = "Color {format}: {value}\nCopied to clipboard."
+
+[notify.scp]
+title = "SCP Upload Complete"
+body = "Image {file} uploaded successfully."
+
+[notify.update]
+title = "CloudShot"
+body = "A new version ({version}) is available. Click to download."
+# Where the platform cannot report clicks on notifications (macOS).
+body_tray = "A new version ({version}) is available. Download it from the CloudShot menu in the menu bar."
+
+[notify.scp_link]
+title = "SCP Upload Complete"
+body = "Image {file} uploaded successfully.\nThe link has been copied to the clipboard."
+
+[scp]
+error_title = "SCP Error"
+error = "Error uploading via SCP:\n{detail}"
+not_configured = "SCP is not configured.\nOpen Settings and set at least the destination host."
+destination = "The SCP host is not valid. Use user@server or an alias from your SSH config."
+remote_path = "The remote folder is not valid."
+key_missing = "The private key file does not exist:\n{path}"
+key_unreadable = "The private key could not be read:\n{path}"
+key_passphrase = "The stored passphrase does not open the private key:\n{path}"
+connect = "Could not connect to {host} on port {port}."
+host_key_changed = "The key of {host} does not match the one in known_hosts. The server may have been reinstalled, or someone may be intercepting the connection. Check it and remove the old key from known_hosts."
+auth = "Permission denied for {user}@{host}."
+hint_resolved = "Resolved host from SSH config: {alias}"
+hint_user = "Try setting Host to user@server (for example root@203.0.113.7) or an SSH config alias."
+hint_passphrase = "Your private key has a passphrase. Store it in Settings → SCP → Key passphrase, or add the key to your SSH agent."
+remote = "The server refused the file:\n{message}"
+timeout = "The upload took too long and was stopped."
+failed = "The upload failed."
+
+[ocr]
+empty_title = "OCR - No text found"
+empty = "Could not extract text from the selected image."
+
+[error]
+title = "CloudShot"
+capture = "Could not capture the screen."
+capture_permission = "CloudShot is not allowed to capture the screen. Grant it the screen recording permission in the system settings and try again."
+overlay = "Could not open the capture window."
+hotkey = "Could not register the capture shortcut {shortcut}. Another program may be using it; choose another one in the settings."
+copy = "Could not copy to the clipboard."
+save = "Could not save the image to {path}."
+pin = "Could not open the pinned capture."
+ocr = "Could not perform OCR."
+ocr_not_found = "OCR needs Tesseract, which could not be found. Install Tesseract OCR and try again."
+ocr_languages = "Tesseract has no data for the OCR languages ({languages}). Install them or change the OCR languages in the settings."
+ocr_timeout = "OCR took too long and was stopped."
+
+[settings]
+title = "CloudShot Settings"
+save = "Save"
+cancel = "Cancel"
+reset = "Reset"
+reset_title = "Reset Settings"
+reset_question = "Are you sure you want to restore default settings?"
+yes = "Yes"
+no = "No"
+save_failed = "Could not save the settings: {error}"
+tab_general = "General"
+tab_shortcuts = "Shortcuts"
+tab_scp = "SCP"
+tab_notifications = "Notifications"
+tab_about = "About"
+
+[settings.general]
+startup = "Startup"
+startup_hint = "CloudShot runs in the system tray. Use the capture shortcut or the tray icon to capture."
+start_with_os = "Start CloudShot automatically when you log in"
+language = "Language"
+language_hint = "Language of CloudShot's menus, messages and windows."
+language_system = "Same as the system"
+color_picker = "Color picker"
+color_picker_hint = "Choose how picked colors are formatted when copied to the clipboard."
+drawing = "Drawing"
+drawing_hint = "Default color used for pen, rectangle and filled rectangle annotations."
+palette = "Palette"
+palette_hint = "Colors offered by the Color button of the capture toolbar, in order (up to 28). The \"+\" there opens a color picker for any other color."
+palette_add = "Add color"
+palette_remove = "Remove this color"
+palette_reset = "Restore the default colors"
+default_tool = "Default tool"
+default_tool_hint = "Tool preselected automatically when a capture starts."
+toolbar_position = "Toolbar position"
+toolbar_position_hint = "Preferred position of the capture toolbar around the selection. Falls back automatically when there is no room."
+position_top = "Top"
+position_bottom = "Bottom"
+position_left = "Left"
+position_right = "Right"
+capture = "Capture"
+capture_hint = "When disabled, drawing tools can be used anywhere on the screen once a selection exists."
+reselect = "Re-select area when clicking outside the selection"
+history = "History"
+history_hint = "Maximum number of annotation steps that can be undone."
+ocr = "Text recognition (OCR)"
+ocr_hint = "Tesseract languages, in order of preference, separated by commas (for example: spa, eng)."
+ocr_invalid = "The OCR language \"{code}\" is not valid."
+ocr_model = "Models"
+ocr_model_fast = "Fast"
+ocr_model_best = "Most accurate (slower)"
+ocr_model_hint = "Applies to the OCR engine included with CloudShot (Windows and macOS)."
+toolbar_tools = "Toolbar tools"
+toolbar_tools_hint = "Choose which tools appear in the capture toolbar."
+
+[settings.shortcuts]
+hint = "Click a shortcut and press the key combination you want to assign."
+global = "Global shortcut"
+capture = "Capture the screen"
+actions = "Actions"
+tools = "Drawing tools"
+action = "Action"
+tool = "Tool"
+shortcut = "Shortcut"
+recording = "Press a key…"
+none = "None"
+default = "Restore the default shortcut"
+clear = "Remove the shortcut"
+reset_button = "Default"
+clear_button = "Clear"
+in_use = "This shortcut is already assigned to \"{action}\"."
+duplicate = "The shortcut \"{shortcut}\" is assigned to both \"{first}\" and \"{second}\"."
+undo = "Undo last edit"
+save = "Save to computer"
+copy = "Copy to clipboard"
+pin = "Pin capture"
+ocr = "Extract text (OCR)"
+scp = "Upload via SCP"
+color_picker = "Color picker"
+cancel = "Cancel capture"
+move = "Move selection"
+
+[settings.scp]
+connection = "Connection"
+connection_hint = "Host accepts user@server or an alias from ~/.ssh/config."
+host = "Host"
+port = "Port"
+remote_path = "Remote path"
+auth = "SSH authentication"
+key = "SSH private key"
+key_hint = "Path to your SSH private key (id_ed25519, id_rsa, ...). Leave it empty to use your SSH agent and ~/.ssh/config."
+browse = "Browse…"
+passphrase = "Key passphrase (optional)"
+passphrase_hint = "Required if your private key is protected with a passphrase. It is kept in the system keychain."
+passphrase_loading = "Reading the keychain…"
+show = "Show"
+after = "After upload"
+clipboard = "Clipboard text (optional)"
+clipboard_hint = "Text copied after a successful upload. <image> is replaced with the remote filename."
+
+[settings.notifications]
+general = "General"
+general_hint = "Master switch for all notifications shown by CloudShot."
+enabled = "Show notifications"
+events = "Events"
+events_hint = "Choose which actions trigger a notification."
+copy = "Notify when copying to clipboard"
+save = "Notify when saving to file"
+ocr = "Notify when extracting text (OCR)"
+scp = "Notify when uploading via SCP"
+pin = "Notify when pinning a capture"
+color_picker = "Notify when picking a color"
+update = "Notify about new updates"
+
+[settings.about]
+description = "Lightweight screenshot tool with annotations, OCR, and SCP upload."
+version = "Version {version}"
+github = "GitHub repository"
+website = "Creator website"
+download = "Download page"
+license = "Open source · MIT License"
+copyright = "© {year} borrageiros"
+check = "Check for updates"
+checking = "Checking..."
+check_title = "Update check"
+check_failed = "Could not check for updates. Please try again later."
+up_to_date = "CloudShot is up to date.\nCurrent version: {current}"
+update_title = "Update available"
+update_available = "A new version ({latest}) is available.\nYou are running version {current}.\n\nOpen the download page?"
+ok = "OK"

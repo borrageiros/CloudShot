@@ -1,0 +1,10 @@
+{
+  "$comment": "Tesseract bundled with the Windows and macOS packages, built by scripts/tesseract.{sh,ps1}. Only the core features: images reach it as PNG on stdin, models are plain files.",
+  "name": "cloudshot-tesseract",
+  "version-string": "1",
+  "builtin-baseline": "0e54c56a29db185d784a3afeb864b8ca822c1866",
+  "dependencies": [
+    { "name": "tesseract", "default-features": false },
+    { "name": "leptonica", "default-features": false }
+  ]
+}

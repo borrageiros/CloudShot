@@ -1,0 +1,6 @@
+# OCR models bundled with Tesseract: <folder> <language> <repository> <commit> <sha256>
+# Folder names follow model::ocr::OcrModel::tessdata_dir. Licence: Apache-2.0.
+tessdata      eng tessdata_fast 87416418657359cb625c412a48b6e1d6d41c29bd 7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2
+tessdata      spa tessdata_fast 87416418657359cb625c412a48b6e1d6d41c29bd 6f2e04d02774a18f01bed44b1111f2cd7f3ba7ac9dc4373cd3f898a40ea6b464
+tessdata_best eng tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec 8280aed0782fe27257a68ea10fe7ef324ca0f8d85bd2fd145d1c2b560bcb66ba
+tessdata_best spa tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec e2c1ffdad8b30f26c45d4017a9183d3a7f9aa69e59918be4f88b126fac99ab2c

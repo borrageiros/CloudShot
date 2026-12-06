@@ -1,56 +1,131 @@
 name: Release
 
+# Publishes a draft release when a vX.Y.Z tag is pushed.
+# Can also be run manually (Actions → Release → Run workflow) to get the
+# artefacts without creating a release.
 on:
   push:
-    tags:
-      - 'v*'
-      - '[0-9]+.*'
+    tags: ["v*"]
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
 
 permissions:
   contents: write
 
 jobs:
-  release:
-    runs-on: windows-latest
-
+  # The app reports CARGO_PKG_VERSION (update check, About, installer), so a
+  # tag that differs from Cargo.toml would publish a mislabelled release.
+  version:
+    runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Extract version from tag
-        id: version
-        shell: bash
+      - uses: actions/checkout@v4
+      - name: Cargo.toml version matches the tag
+        if: startsWith(github.ref, 'refs/tags/v')
         run: |
-          TAG="${GITHUB_REF#refs/tags/}"
-          VERSION="${TAG#v}"
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n1)"
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Cargo.toml has $version but the tag is $GITHUB_REF_NAME"
+            exit 1
+          fi
 
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+  build:
+    needs: version
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Windows: portable .zip + NSIS installer (-setup.exe), with Tesseract
+          - { os: windows-latest, target: x86_64-pc-windows-msvc, triplet: x64-windows-static }
+          - { os: windows-latest, target: i686-pc-windows-msvc, triplet: x86-windows-static }
+          # Linux: portable .tar.gz + .deb (+ .AppImage on 64-bit); system Tesseract
+          # ubuntu-22.04 → glibc 2.35: binaries run on more distros.
+          - { os: ubuntu-22.04, target: x86_64-unknown-linux-gnu }
+          - { os: ubuntu-22.04, target: i686-unknown-linux-gnu }
+          # macOS: portable .zip (CloudShot.app) + .dmg, with Tesseract
+          - { os: macos-latest, target: aarch64-apple-darwin, triplet: arm64-osx-cloudshot }
+          - { os: macos-latest, target: x86_64-apple-darwin, triplet: x64-osx-cloudshot }
+    env:
+      # vcpkg binary cache: Tesseract is rebuilt only when its recipe changes.
+      VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}/target/vcpkg-cache
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
         with:
-          dotnet-version: '8.0.x'
+          targets: ${{ matrix.target }}
 
-      - name: Build application
-        run: dotnet build -c Release
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
 
-      - name: Install Inno Setup
-        run: choco install innosetup -y --no-progress
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-packager
 
-      - name: Build installer
-        shell: cmd
-        run: |
-          "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DMyAppVersion=${{ steps.version.outputs.version }} /DMyOutputBaseFilename=CloudShot-${{ steps.version.outputs.version }}-installer CloudShotSetup.iss
+      - name: Tesseract cache
+        if: matrix.triplet
+        uses: actions/cache@v4
+        with:
+          path: target/vcpkg-cache
+          key: tesseract-${{ matrix.triplet }}-${{ hashFiles('packaging/tesseract/**') }}
 
-      - name: Create portable archive
+      - name: Tesseract (Windows)
+        if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $version = "${{ steps.version.outputs.version }}"
-          Compress-Archive -Path "bin\Release\net48\*" -DestinationPath "CloudShot-$version-portable.zip" -Force
+          New-Item -ItemType Directory -Force -Path target/vcpkg-cache | Out-Null
+          scripts/tesseract.ps1 -Triplet ${{ matrix.triplet }}
 
-      - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
+      - name: Tesseract (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p target/vcpkg-cache
+          brew install nasm pkg-config
+          scripts/tesseract.sh ${{ matrix.triplet }}
+
+      # No FUSE needed: dist.sh runs the AppImage tools extracted.
+      - name: Linux dependencies
+        if: matrix.target == 'i686-unknown-linux-gnu'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-multilib
+
+      - name: Package (Linux/macOS)
+        if: runner.os != 'Windows'
+        env:
+          CLOUDSHOT_TESSERACT: ${{ matrix.triplet && format('target/tesseract/{0}/tesseract', matrix.triplet) || '' }}
+        run: scripts/dist.sh ${{ matrix.target }} all
+
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: scripts/dist.ps1 -Target ${{ matrix.target }} -Kind all -Tesseract target/tesseract/${{ matrix.triplet }}/tesseract
+
+      - uses: actions/upload-artifact@v4
         with:
+          name: cloudshot-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - run: |
+          cd dist
+          sha256sum * > SHA256SUMS.txt
+          ls -la
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          draft: true
           generate_release_notes: true
-          files: |
-            CloudShot-${{ steps.version.outputs.version }}-portable.zip
-            Output/CloudShot-${{ steps.version.outputs.version }}-installer.exe

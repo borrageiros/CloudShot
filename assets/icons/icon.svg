@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="99.8 17.0 399.3 399.3" width="512" height="512">
+  <defs>
+    <mask id="camera-cutout">
+      <rect x="0" y="0" width="600" height="420" fill="#ffffff" />
+      <rect x="372" y="162" width="34" height="16" rx="5" fill="#000000" />
+      <circle cx="224" cy="176" r="10" fill="#000000" />
+      <circle cx="300" cy="238" r="56" fill="none" stroke="#000000" stroke-width="14" />
+    </mask>
+  </defs>
+  <path d="M 185 335 
+           L 415 335 
+           A 68 68 0 0 0 426 200 
+           L 426 155 
+           A 22 22 0 0 0 404 133 
+           L 354 133 
+           A 58 58 0 0 0 245 141 
+           A 46 46 0 0 0 185 198 
+           A 68 68 0 0 0 185 335 Z" fill="#000000" stroke="#000000" stroke-width="18" stroke-linejoin="round" stroke-linecap="round" mask="url(#camera-cutout)" />
+  <path d="M 366 133 
+           L 366 112 
+           A 12 12 0 0 1 378 100 
+           L 396 100 
+           A 12 12 0 0 1 408 112 
+           L 408 133 Z" fill="#000000" />
+</svg>

@@ -1,0 +1,188 @@
+[package]
+name = "cloudshot"
+version = "3.0.0"
+edition = "2024"
+rust-version = "1.92"
+description = "Cross-platform screenshot tool: capture, annotate, OCR and upload"
+authors = ["borrageiros"]
+license = "MIT"
+repository = "https://github.com/borrageiros/CloudShot"
+homepage = "https://borrageiros.github.io/CloudShot/"
+readme = "README.md"
+build = "build.rs"
+publish = false
+
+[[bin]]
+name = "cloudshot"
+path = "src/main.rs"
+
+# Every dependency must build on all release targets (Windows/Linux x86 + x64,
+# macOS x64 + arm64). Justify new ones in the commit message.
+# See docs/CONVENTIONS.md § Dependencies.
+[dependencies]
+tiny-skia = "0.12"  # 2D rendering of annotations, overlay and export
+ab_glyph = "0.2"    # glyph outlines for the bundled font
+serde = { version = "1", default-features = false, features = ["std", "derive"] }  # settings (de)serialisation
+toml = { version = "1", default-features = false, features = ["std", "parse", "display", "serde"] }  # settings file format, i18n catalogues
+
+# Binary-only (app shell). The core never uses these (tests/architecture.rs).
+winit = { version = "0.30", default-features = false, features = ["x11", "wayland", "wayland-dlopen", "rwh_06"] }  # event loop, windows
+softbuffer = { version = "0.4", default-features = false, features = ["x11", "x11-dlopen", "wayland", "wayland-dlopen"] }  # present overlay frames (software, no GPU)
+global-hotkey = "0.11"     # global capture hotkey (Windows, macOS, X11)
+interprocess = "2"         # single instance + forwarding `--capture` (local socket)
+directories = "6"          # OS config / data folders
+sys-locale = "0.3"         # OS language for the UI catalogue
+auto-launch = "0.6"        # start at login (Registry / LaunchAgent / XDG autostart)
+tracing = "0.1"            # logging facade
+tracing-subscriber = { version = "0.3", default-features = false, features = ["std", "fmt", "ansi", "env-filter"] }  # log formatting
+tracing-appender = "0.2"   # rotating log file
+arboard = { version = "3", default-features = false, features = ["image-data", "wayland-data-control"] }  # clipboard: captures and text (X11, Wayland data-control, Windows, macOS)
+rfd = { version = "0.18", default-features = false, features = ["xdg-portal"] }  # native save dialog and error message boxes (Linux: portal via dlopen'd libdbus, zenity fallback; no GTK)
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }  # PNG / JPEG encoding of saved captures
+chrono = { version = "0.4", default-features = false, features = ["clock"] }        # local time for capture file names
+# SCP upload: embedded SSH client. ring is its crypto backend (C/asm, builds on all 6 targets;
+# the cross-target lint stubs the C compiler, see scripts/lint-cc.sh).
+russh = { version = "0.66", default-features = false, features = ["ring", "cipher-aes-ctr", "cipher-aes-gcm", "kex-dh", "kex-ecdh", "key-ecdsa", "key-rsa", "key-encryption", "hash-sha1"] }
+tokio = { version = "1", default-features = false, features = ["rt", "time", "net"] }  # runtime for russh, on the upload worker only
+eframe = { version = "0.38", default-features = false, features = ["glow", "x11", "wayland", "default_fonts", "clipboard", "links"] }  # settings window (--settings): egui on OpenGL, same winit as the overlay
+# Update check: HTTPS to the GitHub API. rustls on ring (already used by russh), certificates from
+# the OS trust store (webpki-roots is CDLA-licensed); no default features (aws-lc-rs, gzip).
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "platform-verifier", "json"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }  # crypto provider handed to ureq
+serde_json = "1"   # GitHub release JSON
+webbrowser = "1"   # opens the download page (already used by eframe for links)
+
+# Tray on Windows and macOS; screen capture on macOS, the monitor list on Windows
+# (pure Rust bindings: windows / objc2).
+[target.'cfg(any(windows, target_os = "macos"))'.dependencies]
+xcap = { version = "0.9", default-features = false }
+tray-icon = { version = "0.28", default-features = false }  # tray icon + menu
+
+[target.'cfg(windows)'.dependencies]
+tauri-winrt-notification = "0.8"  # toast notifications (WinRT, pure Rust bindings)
+windows-registry = "0.6"          # registers the toast AppUserModelID (name + icon) under HKCU
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_Security_Credentials", "Win32_UI_WindowsAndMessaging"] }  # DWM cloak (overlay shown only once drawn), cursor position, desktop capture (GDI), Credential Manager
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"  # Objective-C runtime (notifications)
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSBundle", "NSUserNotification"] }  # NSUserNotification
+security-framework = { version = "3", default-features = false }  # login keychain (SCP key passphrase)
+libc = "0.2"   # dlsym for the Screen Recording permission check (10.15+ functions on a 10.13 minimum)
+
+# Linux capture is implemented here instead of with xcap, whose Linux backend
+# needs libpipewire + clang (breaks pure-Rust and i686 builds).
+[target.'cfg(target_os = "linux")'.dependencies]
+x11rb = { version = "0.14", default-features = false, features = ["randr"] }  # X11 capture, pure Rust
+ashpd = { version = "0.14", default-features = false, features = ["async-io", "screenshot", "global_shortcuts"] }  # Wayland screenshot + global shortcut portals
+zbus = "6"                                                                       # tray (StatusNotifierItem over D-Bus, own implementation)
+futures-util = { version = "0.3", default-features = false }                     # iterate portal signal streams
+pollster = "1"                                                                   # block on the portal future
+wayland-client = "0.31"                                                         # Wayland output geometry
+wayland-protocols = { version = "0.32", features = ["client", "unstable"] }    # xdg-output (logical geometry)
+
+[features]
+# Never touch the login items, even in a release build. For testing a
+# release build on a machine where an installed CloudShot owns the
+# `CloudShot` Run entry, which autostart would replace.
+no-autostart = []
+
+[build-dependencies]
+# Embeds the Windows application manifest (per-monitor DPI v2, UTF-8 code page,
+# Common Controls v6). No-op for non-Windows targets.
+embed-manifest = "1.5"
+
+# ---------------------------------------------------------------------------
+# Lints. CI runs clippy with `-D warnings`, so every warning here is an error
+# in practice. Rationale for each rule: docs/CONVENTIONS.md.
+# ---------------------------------------------------------------------------
+[lints.rust]
+unsafe_code = "deny"                    # allowed only in src/platform/** with a reason
+missing_docs = "warn"                   # every public item is documented
+unreachable_pub = "warn"
+unused_qualifications = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+allow_attributes_without_reason = "warn"
+dbg_macro = "deny"
+todo = "deny"
+unimplemented = "deny"
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+print_stdout = "warn"
+print_stderr = "warn"
+undocumented_unsafe_blocks = "deny"
+missing_safety_doc = "deny"
+self_named_module_files = "warn"        # use `foo/mod.rs`, never `foo.rs` + `foo/`
+
+# ---------------------------------------------------------------------------
+# Profiles
+# ---------------------------------------------------------------------------
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = true
+panic = "abort"
+
+# Dependencies (tiny-skia above all) are optimised even in debug builds:
+# unoptimised software rendering is ~30x slower and makes the overlay
+# unusable on large or multiple monitors.
+[profile.dev.package."*"]
+opt-level = 3
+
+# ---------------------------------------------------------------------------
+# Packaging (installers) with cargo-packager
+#   cargo packager --release --target <triple> --formats <fmt>
+# Formats: nsis, wix (Windows) · deb, appimage, pacman (Linux) · app, dmg (macOS)
+# The binary is built by scripts/dist.* before packaging.
+# ---------------------------------------------------------------------------
+[package.metadata.packager]
+product-name = "CloudShot"
+identifier = "com.borrageiros.cloudshot"
+publisher = "borrageiros"
+category = "Utility"
+copyright = "Copyright (c) 2025-2026 borrageiros"
+# Shown by the Windows installer (accept page); also in every package.
+license-file = "LICENSE"
+long-description = """
+CloudShot lives in the tray. Press Print Screen, select a region, annotate it
+and copy, save, pin, upload over SCP or extract its text with OCR."""
+icons = [
+  "assets/icons/icon.ico",
+  "assets/icons/32x32.png",
+  "assets/icons/128x128.png",
+  "assets/icons/256x256.png",
+  "assets/icons/icon.png",
+]
+
+[package.metadata.packager.nsis]
+# currentUser: no admin rights required. Alternatives: perMachine, both.
+installMode = "currentUser"
+# cargo-packager's template plus the removal of an earlier all-users
+# install, the bundled Tesseract ($CLOUDSHOT_TESSERACT, set by
+# scripts/dist.ps1) and cleanup.
+template = "packaging/windows/installer.nsi"
+languages = ["English", "Spanish"]
+installer-icon = "assets/icons/icon.ico"
+
+[package.metadata.packager.deb]
+# The binary's name, not the kebab-cased product name ("cloud-shot").
+package-name = "cloudshot"
+section = "graphics"
+files = { "LICENSE" = "usr/share/doc/cloudshot/copyright" }
+# Libraries winit / glutin / rfd load at run time, the CA bundle for the
+# update check, xdg-open for links, Tesseract with the default OCR languages.
+# scripts/dist.sh adds `Recommends: zenity` (error message boxes).
+depends = [
+  "libx11-6", "libx11-xcb1", "libxcb1", "libxcursor1", "libxi6", "libxrender1",
+  "libxkbcommon0", "libxkbcommon-x11-0", "libwayland-client0", "libwayland-egl1",
+  "libegl1", "libgl1", "libdbus-1-3", "ca-certificates", "xdg-utils",
+  "tesseract-ocr", "tesseract-ocr-eng", "tesseract-ocr-spa",
+]
+
+[package.metadata.packager.macos]
+minimum-system-version = "10.13"
+# LSUIElement: menu bar app without a Dock icon.
+info-plist-path = "packaging/macos/Info.plist"

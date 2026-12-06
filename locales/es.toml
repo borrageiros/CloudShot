@@ -1,0 +1,253 @@
+# Spanish catalogue. Keep the same keys as en.toml.
+
+[app]
+name = "CloudShot"
+
+[language]
+# The language's own name, for the language menu.
+name = "Español"
+
+[tray]
+tooltip = "CloudShot"
+capture = "Capturar pantalla"
+settings = "Configuración"
+exit = "Salir"
+update = "Descargar CloudShot {version}"
+
+[hotkey]
+capture_description = "Capturar la pantalla"
+
+[toolbar]
+tooltip = "{label} ({shortcut})"
+pen = "Lápiz"
+eraser = "Borrador"
+rectangle = "Rectángulo"
+filled_rectangle = "Rectángulo relleno"
+pixelate = "Pixelar"
+arrow = "Flecha"
+highlighter = "Resaltador"
+line = "Línea"
+steps = "Pasos"
+text = "Texto"
+move = "Mover"
+color = "Color"
+undo = "Deshacer"
+copy = "Copiar"
+save = "Guardar"
+ocr = "OCR"
+scp = "Subir"
+pin = "Fijar"
+close = "Cancelar"
+
+[overlay]
+eyedropper_hint = "Haz clic para copiar al portapapeles"
+
+[pin]
+title = "Captura fijada"
+on_top = "Siempre encima"
+
+[save]
+filter_png = "Imagen PNG (*.png)"
+filter_jpeg = "Imagen JPEG (*.jpg)"
+filter_all = "Todos los archivos (*.*)"
+
+[notify.copy]
+title = "CloudShot"
+body = "Captura copiada al portapapeles"
+
+[notify.save]
+title = "CloudShot"
+body = "Captura guardada en el archivo."
+
+[notify.pin]
+title = "CloudShot"
+body = "Captura fijada. Seguirá en pantalla hasta que la cierres."
+
+[notify.ocr]
+title = "Texto extraído"
+body = "El texto se ha copiado al portapapeles:\n{preview}"
+
+[notify.color]
+title = "Color copiado"
+body = "Color {format}: {value}\nCopiado al portapapeles."
+
+[notify.scp]
+title = "Subida SCP completada"
+body = "La imagen {file} se ha subido correctamente."
+
+[notify.update]
+title = "CloudShot"
+body = "Hay una nueva versión ({version}) disponible. Haz clic para descargarla."
+body_tray = "Hay una nueva versión ({version}) disponible. Descárgala desde el menú de CloudShot en la barra de menús."
+
+[notify.scp_link]
+title = "Subida SCP completada"
+body = "La imagen {file} se ha subido correctamente.\nEl enlace se ha copiado al portapapeles."
+
+[scp]
+error_title = "Error de SCP"
+error = "Error al subir por SCP:\n{detail}"
+not_configured = "SCP no está configurado.\nAbre los ajustes e indica al menos el host de destino."
+destination = "El host SCP no es válido. Usa usuario@servidor o un alias de tu configuración SSH."
+remote_path = "La carpeta remota no es válida."
+key_missing = "El archivo de clave privada no existe:\n{path}"
+key_unreadable = "No se pudo leer la clave privada:\n{path}"
+key_passphrase = "La frase de contraseña guardada no abre la clave privada:\n{path}"
+connect = "No se pudo conectar con {host} en el puerto {port}."
+host_key_changed = "La clave de {host} no coincide con la de known_hosts. Puede que el servidor se haya reinstalado o que alguien esté interceptando la conexión. Compruébalo y elimina la clave antigua de known_hosts."
+auth = "Permiso denegado para {user}@{host}."
+hint_resolved = "Host resuelto desde la configuración SSH: {alias}"
+hint_user = "Prueba a poner como host usuario@servidor (por ejemplo root@203.0.113.7) o un alias de la configuración SSH."
+hint_passphrase = "Tu clave privada tiene frase de contraseña. Guárdala en Ajustes → SCP → Frase de contraseña, o añade la clave a tu agente SSH."
+remote = "El servidor rechazó el archivo:\n{message}"
+timeout = "La subida ha tardado demasiado y se ha detenido."
+failed = "La subida ha fallado."
+
+[ocr]
+empty_title = "OCR - No se encontró texto"
+empty = "No se pudo extraer texto de la imagen seleccionada."
+
+[error]
+title = "CloudShot"
+capture = "No se pudo capturar la pantalla."
+capture_permission = "CloudShot no tiene permiso para capturar la pantalla. Concédele el permiso de grabación de pantalla en los ajustes del sistema y vuelve a intentarlo."
+overlay = "No se pudo abrir la ventana de captura."
+hotkey = "No se pudo registrar el atajo de captura {shortcut}. Puede que otro programa lo esté usando; elige otro en los ajustes."
+copy = "No se pudo copiar al portapapeles."
+save = "No se pudo guardar la imagen en {path}."
+pin = "No se pudo abrir la captura fijada."
+ocr = "No se pudo realizar el OCR."
+ocr_not_found = "El OCR necesita Tesseract y no se ha encontrado. Instala Tesseract OCR y vuelve a intentarlo."
+ocr_languages = "Tesseract no tiene datos para los idiomas de OCR ({languages}). Instálalos o cambia los idiomas de OCR en los ajustes."
+ocr_timeout = "El OCR ha tardado demasiado y se ha detenido."
+
+[settings]
+title = "Ajustes de CloudShot"
+save = "Guardar"
+cancel = "Cancelar"
+reset = "Restablecer"
+reset_title = "Restablecer ajustes"
+reset_question = "¿Seguro que quieres restaurar los ajustes predeterminados?"
+yes = "Sí"
+no = "No"
+save_failed = "No se pudieron guardar los ajustes: {error}"
+tab_general = "General"
+tab_shortcuts = "Atajos"
+tab_scp = "SCP"
+tab_notifications = "Notificaciones"
+tab_about = "Acerca de"
+
+[settings.general]
+startup = "Inicio"
+startup_hint = "CloudShot se ejecuta en la bandeja del sistema. Usa el atajo de captura o el icono de la bandeja para capturar."
+start_with_os = "Iniciar CloudShot automáticamente al iniciar sesión"
+language = "Idioma"
+language_hint = "Idioma de los menús, mensajes y ventanas de CloudShot."
+language_system = "El del sistema"
+color_picker = "Cuentagotas"
+color_picker_hint = "Elige el formato de los colores copiados al portapapeles."
+drawing = "Dibujo"
+drawing_hint = "Color predeterminado del lápiz, el rectángulo y el rectángulo relleno."
+palette = "Paleta"
+palette_hint = "Colores que ofrece el botón Color de la barra de captura, en este orden (hasta 28). Su \"+\" abre un selector para cualquier otro color."
+palette_add = "Añadir color"
+palette_remove = "Quitar este color"
+palette_reset = "Restaurar los colores predeterminados"
+default_tool = "Herramienta predeterminada"
+default_tool_hint = "Herramienta seleccionada automáticamente al empezar una captura."
+toolbar_position = "Posición de la barra"
+toolbar_position_hint = "Posición preferida de la barra de herramientas alrededor de la selección. Si no cabe, se elige otra automáticamente."
+position_top = "Arriba"
+position_bottom = "Abajo"
+position_left = "Izquierda"
+position_right = "Derecha"
+capture = "Captura"
+capture_hint = "Si se desactiva, las herramientas de dibujo se pueden usar en cualquier parte de la pantalla cuando ya hay una selección."
+reselect = "Volver a seleccionar al hacer clic fuera de la selección"
+history = "Historial"
+history_hint = "Número máximo de pasos de anotación que se pueden deshacer."
+ocr = "Reconocimiento de texto (OCR)"
+ocr_hint = "Idiomas de Tesseract, por orden de preferencia, separados por comas (por ejemplo: spa, eng)."
+ocr_invalid = "El idioma de OCR \"{code}\" no es válido."
+ocr_model = "Modelos"
+ocr_model_fast = "Rápidos"
+ocr_model_best = "Más precisos (más lentos)"
+ocr_model_hint = "Se aplica al motor de OCR incluido con CloudShot (Windows y macOS)."
+toolbar_tools = "Herramientas de la barra"
+toolbar_tools_hint = "Elige qué herramientas aparecen en la barra de captura."
+
+[settings.shortcuts]
+hint = "Haz clic en un atajo y pulsa la combinación de teclas que quieras asignar."
+global = "Atajo global"
+capture = "Capturar la pantalla"
+actions = "Acciones"
+tools = "Herramientas de dibujo"
+action = "Acción"
+tool = "Herramienta"
+shortcut = "Atajo"
+recording = "Pulsa una tecla…"
+none = "Ninguno"
+default = "Restaurar el atajo predeterminado"
+clear = "Quitar el atajo"
+reset_button = "Predeterminado"
+clear_button = "Quitar"
+in_use = "Este atajo ya está asignado a «{action}»."
+duplicate = "El atajo «{shortcut}» está asignado a «{first}» y a «{second}»."
+undo = "Deshacer la última edición"
+save = "Guardar en el equipo"
+copy = "Copiar al portapapeles"
+pin = "Fijar la captura"
+ocr = "Extraer texto (OCR)"
+scp = "Subir por SCP"
+color_picker = "Cuentagotas"
+cancel = "Cancelar la captura"
+move = "Mover la selección"
+
+[settings.scp]
+connection = "Conexión"
+connection_hint = "El host admite usuario@servidor o un alias de ~/.ssh/config."
+host = "Host"
+port = "Puerto"
+remote_path = "Ruta remota"
+auth = "Autenticación SSH"
+key = "Clave privada SSH"
+key_hint = "Ruta de tu clave privada SSH (id_ed25519, id_rsa, ...). Déjala vacía para usar tu agente SSH y ~/.ssh/config."
+browse = "Examinar…"
+passphrase = "Frase de contraseña de la clave (opcional)"
+passphrase_hint = "Necesaria si tu clave privada está protegida con frase de contraseña. Se guarda en el llavero del sistema."
+passphrase_loading = "Leyendo el llavero…"
+show = "Mostrar"
+after = "Después de subir"
+clipboard = "Texto del portapapeles (opcional)"
+clipboard_hint = "Texto que se copia tras una subida correcta. <image> se sustituye por el nombre del archivo remoto."
+
+[settings.notifications]
+general = "General"
+general_hint = "Interruptor general de todas las notificaciones de CloudShot."
+enabled = "Mostrar notificaciones"
+events = "Eventos"
+events_hint = "Elige qué acciones muestran una notificación."
+copy = "Avisar al copiar al portapapeles"
+save = "Avisar al guardar en un archivo"
+ocr = "Avisar al extraer texto (OCR)"
+scp = "Avisar al subir por SCP"
+pin = "Avisar al fijar una captura"
+color_picker = "Avisar al tomar un color"
+update = "Avisar de nuevas versiones"
+
+[settings.about]
+description = "Herramienta ligera de capturas de pantalla con anotaciones, OCR y subida por SCP."
+version = "Versión {version}"
+github = "Repositorio en GitHub"
+website = "Web del autor"
+download = "Página de descarga"
+license = "Código abierto · Licencia MIT"
+copyright = "© {year} borrageiros"
+check = "Buscar actualizaciones"
+checking = "Comprobando..."
+check_title = "Buscar actualizaciones"
+check_failed = "No se han podido buscar actualizaciones. Inténtalo de nuevo más tarde."
+up_to_date = "CloudShot está actualizado.\nVersión actual: {current}"
+update_title = "Actualización disponible"
+update_available = "Hay una nueva versión ({latest}) disponible.\nTienes la versión {current}.\n\n¿Abrir la página de descarga?"
+ok = "Aceptar"

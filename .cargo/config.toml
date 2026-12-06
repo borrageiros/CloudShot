@@ -1,0 +1,14 @@
+# Windows MSVC: link the C runtime statically so the portable .exe runs
+# without installing the "Visual C++ Redistributable".
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
+
+[target.i686-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
+
+[target.aarch64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
+
+[alias]
+# `cargo dist-check`: release build for the host platform.
+dist-check = "build --release --locked"

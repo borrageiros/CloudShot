@@ -76,13 +76,18 @@ jobs:
       - name: Tesseract (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
+        # rust-cache restores target/ with these folders half-pruned (no
+        # vcpkg .git): start them clean, the binary cache makes it quick.
         run: |
+          Remove-Item -Recurse -Force target/vcpkg, target/tesseract -ErrorAction SilentlyContinue
           New-Item -ItemType Directory -Force -Path target/vcpkg-cache | Out-Null
           scripts/tesseract.ps1 -Triplet ${{ matrix.triplet }}
 
       - name: Tesseract (macOS)
         if: runner.os == 'macOS'
+        # Same as on Windows: no half-pruned vcpkg from rust-cache.
         run: |
+          rm -rf target/vcpkg target/tesseract
           mkdir -p target/vcpkg-cache
           brew install nasm pkg-config
           scripts/tesseract.sh ${{ matrix.triplet }}

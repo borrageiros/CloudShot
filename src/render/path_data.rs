@@ -201,7 +201,10 @@ fn arc(
     } else if !sweep && delta > 0.0 {
         delta -= TAU;
     }
-    let segments = (delta.abs() / FRAC_PI_2).ceil().max(1.0);
+    // The tolerance keeps an exact half or quarter turn from becoming one
+    // more segment through rounding in `atan2`, which differs between
+    // platforms' maths libraries.
+    let segments = (delta.abs() / FRAC_PI_2 - 1e-3).ceil().max(1.0);
     let step = delta / segments;
     // Control point distance of a cubic approximating `step` radians.
     let handle = 4.0 / 3.0 * (step / 4.0).tan();
@@ -226,7 +229,7 @@ mod tests {
     use super::*;
 
     fn bounds(d: &str) -> (f32, f32, f32, f32) {
-        let b = parse(d).unwrap().bounds();
+        let b = parse(d).unwrap().compute_tight_bounds().unwrap();
         (b.left(), b.top(), b.right(), b.bottom())
     }
 
@@ -244,6 +247,10 @@ mod tests {
     #[test]
     fn half_circle_arc_bulges_by_its_radius() {
         let (l, t, r, b) = bounds("M2 10 A5 5 0 0 1 12 10");
+        // Two cubics, not three: control points of a third would reach
+        // past the circle.
+        let path = parse("M2 10 A5 5 0 0 1 12 10").unwrap();
+        assert_eq!(path.len(), 3, "move + 2 cubics");
         for (got, want) in [(l, 2.0), (t, 5.0), (r, 12.0), (b, 10.0)] {
             assert!((got - want).abs() < 0.01, "{got} != {want}");
         }

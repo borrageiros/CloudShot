@@ -65,8 +65,8 @@ Use the artefacts from step 1. Compare what you see with
       in the overlay; Settings shows `Cmd` and `Option`.
 - [ ] Notifications appear (no click action; the update text points to the
       menu bar).
-- [ ] OCR works on Intel builds on the oldest macOS available (built for
-      10.13).
+- [ ] OCR works on Intel builds on the oldest macOS available (the bundled
+      Tesseract is built for 10.15).
 
 ### Linux
 
@@ -148,7 +148,10 @@ the manual tests above.
 - The bundled Tesseract is built with vcpkg at a pinned commit
   (`packaging/tesseract/`), static (one executable), models pinned by
   SHA-256. The release triplets are only built by the release workflow;
-  the macOS 10.13 deployment target is untested.
+  the macOS 10.13 deployment target of the app is untested.
+- macOS Intel: the app runs from 10.13, the bundled Tesseract from 10.15
+  (it uses `std::filesystem`); on 10.13 and 10.14 OCR reports that
+  Tesseract cannot run.
 - Untested: installer locations on Windows, Homebrew on macOS, Tesseract
   4.x (`stdin` input needs 4.0+).
 

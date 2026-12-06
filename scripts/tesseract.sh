@@ -41,12 +41,21 @@ fi
 [[ -x "$VCPKG/vcpkg" ]] || "$VCPKG/bootstrap-vcpkg.sh" -disableMetrics
 
 echo "==> Building Tesseract ($TRIPLET)"
-"$VCPKG/vcpkg" install \
+if ! "$VCPKG/vcpkg" install \
     --x-manifest-root="$SPEC" \
     --x-install-root="$INSTALLED" \
     --overlay-triplets="$SPEC/triplets" \
     --triplet="$TRIPLET" \
-    --clean-after-build
+    --clean-after-build; then
+    # The build logs stay on the runner otherwise: show the failing ones.
+    for log in "$VCPKG"/buildtrees/*/*"$TRIPLET"*-{err,out}.log; do
+        [[ -s "$log" ]] || continue
+        echo "::group::$log"
+        tail -n 80 "$log"
+        echo "::endgroup::"
+    done
+    exit 1
+fi
 
 rm -rf "$OUT"
 mkdir -p "$OUT/LICENSES"

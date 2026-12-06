@@ -92,7 +92,7 @@ Every shortcut can be changed in Settings.
 
 Open **Settings** from the tray menu (or run `cloudshot --settings`).
 
-- **General** — start at login, language, color picker format, default drawing color, default tool, toolbar position, history size, OCR languages and model, toolbar tool visibility
+- **General** — start at login, language, color picker format, default drawing color, palette colors, default tool, toolbar position, history size, OCR languages and model, toolbar tool visibility
 - **Shortcuts** — the capture shortcut and every overlay key
 - **SCP** — upload configuration
 - **Notifications** — which actions show a notification
@@ -171,7 +171,8 @@ rectangle, filled rectangle, arrow, highlighter, line, steps, and text.
   **More info → Run anyway**.
 
 **macOS**
-- macOS 10.13 or later (Apple Silicon: macOS 11 or later).
+- macOS 10.13 or later (Apple Silicon: macOS 11 or later); OCR needs macOS
+  10.15 or later.
 - The first launch is blocked because the app is not notarized by Apple:
   right-click **CloudShot.app → Open**, or allow it in **System Settings →
   Privacy & Security**.

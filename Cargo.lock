@@ -590,7 +590,7 @@ dependencies = [
 
 [[package]]
 name = "cloudshot"
-version = "3.0.0"
+version = "3.0.1"
 dependencies = [
  "ab_glyph",
  "arboard",

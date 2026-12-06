@@ -4,44 +4,154 @@ var apiUrl = "https://api.github.com/repos/" + repoOwner + "/" + repoName + "/re
 var readmeUrl = "https://raw.githubusercontent.com/" + repoOwner + "/" + repoName + "/main/README.md";
 var readmeSourceUrl = "https://github.com/" + repoOwner + "/" + repoName + "/blob/main/README.md";
 
-function selectAsset(assets, matcher) {
-  for (var i = 0; i < assets.length; i++) {
-    if (matcher(assets[i])) {
-      return assets[i];
+// Release assets are named CloudShot-<version>-<os>-<arch><kind>
+// (scripts/dist.sh, scripts/dist.ps1).
+var assetPattern = /^CloudShot-[^-]+-(windows|linux|macos)-(x64|x86|arm64)(-setup\.exe|-portable\.zip|-portable\.tar\.gz|\.deb|\.AppImage|\.dmg)$/;
+
+var osOrder = ["windows", "macos", "linux"];
+var osNames = { windows: "Windows", macos: "macOS", linux: "Linux" };
+
+var kindNames = {
+  "-setup.exe": "Installer (.exe)",
+  "-portable.zip": "Portable (.zip)",
+  "-portable.tar.gz": "Portable (.tar.gz)",
+  ".deb": "Debian / Ubuntu (.deb)",
+  ".AppImage": "AppImage",
+  ".dmg": "Disk image (.dmg)"
+};
+
+// The installer first, then the portable build.
+var kindOrder = ["-setup.exe", ".dmg", ".deb", ".AppImage", "-portable.zip", "-portable.tar.gz"];
+
+function archName(os, arch) {
+  if (os === "macos") {
+    return arch === "arm64" ? "Apple Silicon" : "Intel";
+  }
+  return arch === "x86" ? "32-bit" : "64-bit";
+}
+
+function parseAsset(asset) {
+  var match = assetPattern.exec(asset.name || "");
+  if (!match || !asset.browser_download_url) {
+    return null;
+  }
+  return { os: match[1], arch: match[2], kind: match[3], url: asset.browser_download_url };
+}
+
+// The visitor's system, or null (phones, unknown).
+function detectOs() {
+  var ua = navigator.userAgent || "";
+  if (/Android|iPhone|iPad|iPod/.test(ua)) {
+    return null;
+  }
+  if (/Windows/.test(ua)) {
+    return "windows";
+  }
+  if (/Macintosh|Mac OS X/.test(ua)) {
+    return "macos";
+  }
+  if (/Linux|X11|CrOS/.test(ua)) {
+    return "linux";
+  }
+  return null;
+}
+
+// The download offered on the main button for a system. Browsers do not
+// tell Apple Silicon from Intel, so macOS gets Apple Silicon (the Intel
+// build is listed below).
+var primaryChoice = {
+  windows: { arch: "x64", kind: "-setup.exe" },
+  macos: { arch: "arm64", kind: ".dmg" },
+  linux: { arch: "x64", kind: ".AppImage" }
+};
+
+function findAsset(parsed, os, arch, kind) {
+  for (var i = 0; i < parsed.length; i++) {
+    var p = parsed[i];
+    if (p.os === os && p.arch === arch && p.kind === kind) {
+      return p;
     }
   }
   return null;
 }
 
-function isPortable(asset) {
-  var name = asset.name.toLowerCase();
-  return name.indexOf("portable") !== -1 && name.indexOf(".zip") !== -1;
+function link(href, text) {
+  var a = document.createElement("a");
+  a.className = "download-link";
+  a.href = href;
+  a.textContent = text;
+  a.rel = "noopener noreferrer";
+  return a;
 }
 
-function isInstaller(asset) {
-  var name = asset.name.toLowerCase();
-  if (name.indexOf("installer") !== -1) {
-    return true;
+// One list per system: a row per architecture with its files.
+function renderGroups(container, parsed, firstOs) {
+  var order = osOrder.slice();
+  if (firstOs) {
+    order.splice(order.indexOf(firstOs), 1);
+    order.unshift(firstOs);
   }
-  if (name.indexOf("setup") !== -1) {
-    return true;
+  for (var o = 0; o < order.length; o++) {
+    var os = order[o];
+    var archs = [];
+    for (var i = 0; i < parsed.length; i++) {
+      if (parsed[i].os === os && archs.indexOf(parsed[i].arch) === -1) {
+        archs.push(parsed[i].arch);
+      }
+    }
+    if (archs.length === 0) {
+      continue;
+    }
+    archs.sort(function (a, b) {
+      // 64-bit / Apple Silicon first.
+      var rank = { arm64: 0, x64: 1, x86: 2 };
+      return rank[a] - rank[b];
+    });
+    var title = document.createElement("h3");
+    title.textContent = osNames[os];
+    container.appendChild(title);
+    var list = document.createElement("ul");
+    list.className = "download-list";
+    for (var j = 0; j < archs.length; j++) {
+      var item = document.createElement("li");
+      var label = document.createElement("span");
+      label.textContent = archName(os, archs[j]) + ":";
+      item.appendChild(label);
+      var first = true;
+      for (var k = 0; k < kindOrder.length; k++) {
+        var asset = findAsset(parsed, os, archs[j], kindOrder[k]);
+        if (!asset) {
+          continue;
+        }
+        if (!first) {
+          item.appendChild(document.createTextNode(" \u00b7 "));
+        }
+        var text = kindNames[asset.kind];
+        if (os === "macos" && asset.kind === "-portable.zip") {
+          text = "App (.zip)";
+        }
+        item.appendChild(link(asset.url, text));
+        first = false;
+      }
+      list.appendChild(item);
+    }
+    container.appendChild(list);
   }
-  return false;
 }
 
-function updateLink(elementId, asset, defaultHref, label) {
-  var el = document.getElementById(elementId);
-  if (!el) {
-    return;
+// Releases whose files use other names: list every file as it is.
+function renderPlainList(container, assets) {
+  var list = document.createElement("ul");
+  list.className = "download-list";
+  for (var i = 0; i < assets.length; i++) {
+    if (!assets[i].browser_download_url) {
+      continue;
+    }
+    var item = document.createElement("li");
+    item.appendChild(link(assets[i].browser_download_url, assets[i].name));
+    list.appendChild(item);
   }
-  if (asset && asset.browser_download_url) {
-    el.href = asset.browser_download_url;
-    el.textContent = label;
-    el.classList.remove("disabled");
-  } else {
-    el.href = defaultHref;
-    el.textContent = label + " (GitHub latest release page)";
-  }
+  container.appendChild(list);
 }
 
 function isHeading(line) {
@@ -123,6 +233,7 @@ function initReadme() {
 function initDownloads() {
   var latestVersionLabel = document.getElementById("latest-version-label");
   var latestButton = document.getElementById("btn-latest");
+  var groups = document.getElementById("download-groups");
   var note = document.getElementById("download-note");
 
   fetch(apiUrl)
@@ -136,28 +247,49 @@ function initDownloads() {
       var tag = data.tag_name || "";
       var version = tag.replace(/^v/i, "") || tag;
       var assets = Array.isArray(data.assets) ? data.assets : [];
+      var parsed = [];
+      var checksums = null;
+      for (var i = 0; i < assets.length; i++) {
+        var p = parseAsset(assets[i]);
+        if (p) {
+          parsed.push(p);
+        }
+        if (assets[i].name === "SHA256SUMS.txt") {
+          checksums = assets[i].browser_download_url;
+        }
+      }
 
       if (latestVersionLabel && version) {
         latestVersionLabel.textContent = "Latest version: v" + version;
       }
 
-      if (latestButton && assets.length > 0) {
-        var installer = selectAsset(assets, isInstaller);
-        if (installer && installer.browser_download_url) {
-          latestButton.href = installer.browser_download_url;
-          latestButton.textContent = "Download v" + version;
+      var os = detectOs();
+      if (latestButton && os) {
+        var choice = primaryChoice[os];
+        var primary = findAsset(parsed, os, choice.arch, choice.kind);
+        if (primary) {
+          latestButton.href = primary.url;
+          latestButton.removeAttribute("target");
+          latestButton.textContent =
+            "Download v" + version + " for " + osNames[os] + (os === "macos" ? " (Apple Silicon)" : "");
         }
       }
 
-      var portable = selectAsset(assets, isPortable);
-      var installerAsset = selectAsset(assets, isInstaller);
-      var latestPage = "https://github.com/" + repoOwner + "/" + repoName + "/releases/latest";
-
-      updateLink("btn-installer", installerAsset, latestPage, "Installer");
-      updateLink("btn-portable", portable, latestPage, "Portable ZIP");
+      if (groups) {
+        if (parsed.length > 0) {
+          renderGroups(groups, parsed, os);
+        } else {
+          renderPlainList(groups, assets);
+        }
+      }
 
       if (note && assets.length > 0) {
         note.textContent = "Download links point to files from the latest GitHub release.";
+        if (checksums) {
+          note.appendChild(document.createTextNode(" "));
+          note.appendChild(link(checksums, "SHA-256 checksums"));
+          note.appendChild(document.createTextNode("."));
+        }
       }
     })
     .catch(function () {

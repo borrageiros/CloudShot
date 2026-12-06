@@ -272,3 +272,12 @@ code {
     margin-right: 4px;
   }
 }
+
+h3 {
+  margin: 12px 0 4px 0;
+  font-size: 15px;
+}
+
+.download-groups {
+  margin-bottom: 6px;
+}

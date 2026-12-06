@@ -404,12 +404,7 @@ pub fn draw_frame(
             lens::draw_hint(canvas, frame.hint, scale);
         }
         if let Cursor::Inverted(shape) = overlay.cursor() {
-            let at = (p.x - o.x, p.y - o.y);
-            if overlay.eyedropper() {
-                cursor::draw_cursor(canvas, screenshot, (o.x, o.y), shape, at, scale);
-            } else {
-                cursor::draw_cursor(canvas, &base.plain, (0, 0), shape, at, scale);
-            }
+            cursor::draw_cursor(canvas, shape, (p.x - o.x, p.y - o.y), scale);
         }
     }
 }

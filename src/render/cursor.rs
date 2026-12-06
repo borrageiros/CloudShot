@@ -1,7 +1,8 @@
 //! Inverted software cursor.
 //!
-//! The system cursor is hidden and the cursor pixels are `255 - (screenshot + annotations)`, so it stays
-//! visible on any background.
+//! The system cursor is hidden and each cursor pixel is the inverse of the
+//! pixel shown under it, or black / white where the inverse would be too
+//! close to it, so it stays visible on any background.
 //!
 //! The masks are CloudShot's own (cross, arrow, I-beam, move and resize
 //! arrows), so the cursor looks the same on every OS.
@@ -114,18 +115,31 @@ fn shape_path(shape: CursorShape) -> Option<Path> {
     pb.finish()
 }
 
-/// Draws the inverted cursor with its hotspot at pixel `at` of `canvas`.
-/// `base` holds the screenshot and annotations; canvas pixel (x, y) shows
-/// base pixel (x + `offset.0`, y + `offset.1`). The dim layer is ignored,
-/// so the cursor keeps its contrast outside the selection.
-pub fn draw_cursor(
-    canvas: &mut Pixmap,
-    base: &Pixmap,
-    offset: (i32, i32),
-    shape: CursorShape,
-    at: (i32, i32),
-    scale: f32,
-) {
+/// Below this luminance difference between a pixel and its inverse, the
+/// cursor uses black or white instead: mid-tones (the 50 % dim over white
+/// gives grey 127) invert to almost the same grey.
+const MIN_CONTRAST: f32 = 96.0;
+
+/// The cursor colour over the displayed colour `c` (opaque): its inverse,
+/// or black / white where the inverse would not stand out.
+fn cursor_color(c: [u8; 3]) -> [u8; 3] {
+    // ITU-R BT.601 weights, as `Color::luminance`.
+    let lum = 0.299 * f32::from(c[0]) + 0.587 * f32::from(c[1]) + 0.114 * f32::from(c[2]);
+    // The inverse has luminance 255 - lum.
+    if (255.0 - 2.0 * lum).abs() >= MIN_CONTRAST {
+        [255 - c[0], 255 - c[1], 255 - c[2]]
+    } else if lum >= 127.5 {
+        [0, 0, 0]
+    } else {
+        [255, 255, 255]
+    }
+}
+
+/// Draws the cursor with its hotspot at pixel `at` of `canvas`, over the
+/// finished frame: each cursor pixel is the inverse of the pixel shown
+/// there (dim, annotations and chrome included), or black / white where the
+/// inverse would barely differ from it.
+pub fn draw_cursor(canvas: &mut Pixmap, shape: CursorShape, at: (i32, i32), scale: f32) {
     // Integer scale keeps the 1 px lines crisp.
     let k = scale.round().max(1.0);
     let Some(path) = shape_path(shape) else {
@@ -141,8 +155,6 @@ pub fn draw_cursor(
     mask.fill_path(&path, FillRule::Winding, false, t);
 
     let (w, h) = (canvas.width() as i32, canvas.height() as i32);
-    let (bw, bh) = (base.width() as i32, base.height() as i32);
-    let src = base.pixels();
     let mask_data = mask.data();
     let dst = canvas.pixels_mut();
     for my in 0..side as i32 {
@@ -152,26 +164,15 @@ pub fn draw_cursor(
         }
         for mx in 0..side as i32 {
             let x = x0 + mx;
-            let (bx, by) = (x + offset.0, y + offset.1);
-            if x < 0
-                || x >= w
-                || bx < 0
-                || by < 0
-                || bx >= bw
-                || by >= bh
-                || mask_data[(my * side as i32 + mx) as usize] == 0
-            {
+            if x < 0 || x >= w || mask_data[(my * side as i32 + mx) as usize] == 0 {
                 continue;
             }
-            let c = src[(by * bw + bx) as usize].demultiply();
             let i = (y * w + x) as usize;
-            if let Some(inv) = tiny_skia::PremultipliedColorU8::from_rgba(
-                255 - c.red(),
-                255 - c.green(),
-                255 - c.blue(),
-                255,
-            ) {
-                dst[i] = inv;
+            // Frames are opaque, so premultiplied equals straight colour.
+            let c = dst[i];
+            let [r, g, b] = cursor_color([c.red(), c.green(), c.blue()]);
+            if let Some(px) = tiny_skia::PremultipliedColorU8::from_rgba(r, g, b, 255) {
+                dst[i] = px;
             }
         }
     }
@@ -227,30 +228,32 @@ mod tests {
     }
 
     #[test]
-    fn cursor_inverts_the_base_and_leaves_the_hotspot_gap() {
-        let mut base = Pixmap::new(64, 64).unwrap();
-        base.fill(SkColor::from_rgba8(10, 200, 30, 255));
-        let mut canvas = base.clone();
-        canvas.fill(SkColor::from_rgba8(0, 0, 0, 255));
-        draw_cursor(
-            &mut canvas,
-            &base,
-            (0, 0),
-            CursorShape::Cross,
-            (32, 32),
-            1.0,
-        );
+    fn cursor_inverts_the_frame_and_leaves_the_hotspot_gap() {
+        let mut canvas = Pixmap::new(64, 64).unwrap();
+        canvas.fill(SkColor::from_rgba8(20, 40, 200, 255));
+        draw_cursor(&mut canvas, CursorShape::Cross, (32, 32), 1.0);
         let at = |x: u32, y: u32| canvas.pixel(x, y).unwrap();
-        assert_eq!(at(32 + 5, 32).red(), 245);
-        assert_eq!(at(32 + 5, 32).green(), 55);
-        assert_eq!(at(32, 32).red(), 0);
+        assert_eq!((at(37, 32).red(), at(37, 32).green()), (235, 215));
+        assert_eq!(at(32, 32).red(), 20);
+    }
+
+    #[test]
+    fn mid_tones_get_black_or_white() {
+        // White under the 50 % dim shows grey 127: its inverse would vanish.
+        assert_eq!(cursor_color([127, 127, 127]), [255, 255, 255]);
+        assert_eq!(cursor_color([128, 128, 128]), [0, 0, 0]);
+        assert_eq!(cursor_color([170, 170, 170]), [0, 0, 0]);
+        // Clear backgrounds keep the plain inverse.
+        assert_eq!(cursor_color([255, 255, 255]), [0, 0, 0]);
+        assert_eq!(cursor_color([20, 40, 200]), [235, 215, 55]);
+        assert_eq!(cursor_color([10, 10, 10]), [245, 245, 245]);
     }
 
     #[test]
     fn cursor_near_the_edge_is_clipped() {
-        let base = Pixmap::new(8, 8).unwrap();
-        let mut canvas = base.clone();
-        draw_cursor(&mut canvas, &base, (0, 0), CursorShape::Move, (0, 7), 2.0);
-        assert!(canvas.pixels().iter().any(|p| p.alpha() == 255));
+        let mut canvas = Pixmap::new(8, 8).unwrap();
+        canvas.fill(SkColor::from_rgba8(0, 0, 0, 255));
+        draw_cursor(&mut canvas, CursorShape::Move, (0, 7), 2.0);
+        assert!(canvas.pixels().iter().any(|p| p.red() == 255));
     }
 }

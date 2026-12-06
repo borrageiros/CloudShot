@@ -91,9 +91,14 @@ committed (`render::draw_element`, anti-aliased).
 
 ### Inverted cursor
 
-- The system cursor is hidden. A software cursor is drawn into the frame,
-  whose pixels are `255 − (screenshot + annotations)` underneath, so it stays
-  visible on any background. The dim layer is ignored.
+- The system cursor is hidden. A software cursor is drawn last into the
+  frame: each of its pixels is `255 − c`, where `c` is the pixel shown under
+  it (dim, annotations, lens and the rest included), so it stays visible on
+  any background.
+- Where that inverse is too close to `c` (luminance difference under 96,
+  BT.601 weights: mid-tones, such as white under the 50 % dim), the pixel
+  is black over light colours (luminance 127.5 or more) and white over dark
+  ones.
 - Shapes: cross, arrow, I-beam, size-all and the 4 resize cursors, from
   CloudShot's own masks, so they look the same on every OS.
   - Cross: arms of 11 px with a 2 px gap.

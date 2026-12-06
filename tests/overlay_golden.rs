@@ -181,6 +181,20 @@ fn eraser_preview_and_inverted_cursor() {
 }
 
 #[test]
+fn cursor_stands_out_on_the_dimmed_screen() {
+    // Before any selection the whole screen is dimmed: the cross must not
+    // turn into the same grey as the dimmed background.
+    let mut o = model();
+    o.pointer_move(p(60, 60));
+    let f = frame(&o, None);
+    check(
+        "overlay_cursor",
+        &f.clone_rect(tiny_skia::IntRect::from_xywh(30, 30, 60, 60).unwrap())
+            .unwrap(),
+    );
+}
+
+#[test]
 fn palette_marks_the_current_colour() {
     let mut o = model();
     select(&mut o, p(60, 120), p(840, 440));

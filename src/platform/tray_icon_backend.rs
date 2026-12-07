@@ -25,11 +25,13 @@ impl Drop for Tray {
 pub(crate) fn create(spec: TraySpec, sink: TraySink) -> Result<Handle, String> {
     let capture = MenuItem::new(&spec.capture, true, None);
     let settings = MenuItem::new(&spec.settings, true, None);
+    let check_update = MenuItem::new(&spec.check_update, true, None);
     let exit = MenuItem::new(&spec.exit, true, None);
     let menu = Menu::new();
     let mut ids = vec![
         (capture.id().clone(), TrayAction::Capture),
         (settings.id().clone(), TrayAction::Settings),
+        (check_update.id().clone(), TrayAction::CheckUpdate),
         (exit.id().clone(), TrayAction::Exit),
     ];
     if let Some(label) = &spec.update {
@@ -38,8 +40,14 @@ pub(crate) fn create(spec: TraySpec, sink: TraySink) -> Result<Handle, String> {
         menu.append_items(&[&update, &PredefinedMenuItem::separator()])
             .map_err(|e| format!("tray menu: {e}"))?;
     }
-    menu.append_items(&[&capture, &settings, &PredefinedMenuItem::separator(), &exit])
-        .map_err(|e| format!("tray menu: {e}"))?;
+    menu.append_items(&[
+        &capture,
+        &settings,
+        &check_update,
+        &PredefinedMenuItem::separator(),
+        &exit,
+    ])
+    .map_err(|e| format!("tray menu: {e}"))?;
 
     let menu_sink = sink.clone();
     MenuEvent::set_event_handler(Some(Arc::new(move |e: MenuEvent| {

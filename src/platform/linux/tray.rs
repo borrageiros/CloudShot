@@ -19,9 +19,10 @@ const ITEM_PATH: &str = "/StatusNotifierItem";
 const MENU_PATH: &str = "/MenuBar";
 
 /// Menu entries by dbusmenu id. Id 0 is the root.
-const ENTRIES: [(i32, Entry); 4] = [
+const ENTRIES: [(i32, Entry); 5] = [
     (1, Entry::Action(TrayAction::Capture)),
     (2, Entry::Action(TrayAction::Settings)),
+    (7, Entry::Action(TrayAction::CheckUpdate)),
     (3, Entry::Separator),
     (4, Entry::Action(TrayAction::Exit)),
 ];
@@ -228,6 +229,7 @@ impl Menu {
         match action {
             TrayAction::Capture => &self.spec.capture,
             TrayAction::Settings => &self.spec.settings,
+            TrayAction::CheckUpdate => &self.spec.check_update,
             TrayAction::Exit => &self.spec.exit,
             TrayAction::Update => self.spec.update.as_deref().unwrap_or_default(),
         }
@@ -340,4 +342,73 @@ impl Menu {
         revision: u32,
         parent: i32,
     ) -> zbus::Result<()>;
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::{Arc, Mutex};
+
+    use super::*;
+
+    fn menu(update: Option<&str>, sink: TraySink) -> Menu {
+        let spec = TraySpec {
+            tooltip: "CloudShot".into(),
+            capture: "Capture Screen".into(),
+            settings: "Settings".into(),
+            check_update: "Check for Updates".into(),
+            exit: "Exit".into(),
+            update: update.map(Into::into),
+            icon: cloudshot::capture::Image {
+                width: 0,
+                height: 0,
+                rgba: Vec::new(),
+            },
+        };
+        Menu { spec, sink }
+    }
+
+    fn labels(menu: &Menu) -> Vec<&str> {
+        menu.entries()
+            .into_iter()
+            .map(|(_, e)| match e {
+                Entry::Action(a) => menu.label(a),
+                Entry::Separator => "---",
+            })
+            .collect()
+    }
+
+    #[test]
+    fn menu_offers_check_for_updates_after_settings() {
+        let m = menu(None, Arc::new(|_| {}));
+        assert_eq!(
+            labels(&m),
+            [
+                "Capture Screen",
+                "Settings",
+                "Check for Updates",
+                "---",
+                "Exit"
+            ]
+        );
+        let m = menu(Some("Download CloudShot 9.0"), Arc::new(|_| {}));
+        assert_eq!(
+            labels(&m)[..3],
+            ["Download CloudShot 9.0", "---", "Capture Screen"]
+        );
+    }
+
+    #[test]
+    fn clicking_check_for_updates_sends_its_action() {
+        let got = Arc::new(Mutex::new(Vec::new()));
+        let sink_got = got.clone();
+        let m = menu(None, Arc::new(move |a| sink_got.lock().unwrap().push(a)));
+        let (id, _) = m
+            .entries()
+            .into_iter()
+            .find(|(_, e)| matches!(e, Entry::Action(TrayAction::CheckUpdate)))
+            .unwrap();
+        m.clicked(id, "hovered");
+        m.clicked(id, "clicked");
+        assert_eq!(*got.lock().unwrap(), [TrayAction::CheckUpdate]);
+    }
 }

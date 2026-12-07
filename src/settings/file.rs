@@ -10,6 +10,8 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 
 use super::ToolbarPosition;
+use super::log::LogFile;
+use super::translation::TranslationFile;
 use super::{
     Expiry, MAX_HISTORY_RANGE, Notifications, SCHEMA_VERSION, Scp, Settings, ToolbarItem,
     UploadProvider,
@@ -69,6 +71,8 @@ struct File {
     upload: UploadFile,
     scp: ScpFile,
     ocr: OcrFile,
+    log: LogFile,
+    translation: TranslationFile,
 }
 
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -192,6 +196,8 @@ impl From<&Settings> for File {
                 languages: s.ocr_languages.clone(),
                 model: s.ocr_model.name().to_string(),
             },
+            log: (&s.log).into(),
+            translation: s.translate_to.into(),
         }
     }
 }
@@ -302,6 +308,8 @@ pub(super) fn parse(text: &str, style: KeyStyle) -> Result<Settings, SettingsErr
         ocr_model: OcrModel::from_name(&f.ocr.model)
             .ok_or_else(|| invalid("ocr.model", &f.ocr.model))?,
         ocr_languages: ocr_languages(f.ocr.languages)?,
+        log: f.log.into(),
+        translate_to: f.translation.target(),
         ..Settings::defaults(style)
     };
 
@@ -417,6 +425,12 @@ mod tests {
         s.scp.port = 2222;
         s.ocr_languages = vec!["deu".into(), "chi_sim".into()];
         s.ocr_model = OcrModel::Best;
+        s.log = crate::settings::LogSettings {
+            level: crate::settings::LogLevel::Warn,
+            keep_days: 30,
+            folder: "D:\\logs".into(),
+        };
+        s.translate_to = crate::model::translate::Language::German;
         s.shortcuts
             .set(Action::Capture, "Ctrl+Shift+S".parse().ok());
         s.shortcuts.set(Action::Pin, None);

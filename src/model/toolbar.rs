@@ -43,6 +43,8 @@ pub enum ToolbarItem {
     Save,
     /// OCR.
     Ocr,
+    /// OCR, then translate.
+    Translate,
     /// SCP upload.
     Scp,
     /// Pin window.
@@ -61,6 +63,7 @@ impl ToolbarItem {
             Self::Copy,
             Self::Save,
             Self::Ocr,
+            Self::Translate,
             Self::Scp,
             Self::Pin,
             Self::Close,
@@ -88,6 +91,7 @@ impl ToolbarItem {
             Self::Copy => "Copy",
             Self::Save => "Save",
             Self::Ocr => "Ocr",
+            Self::Translate => "Translate",
             Self::Scp => "Scp",
             Self::Pin => "Pin",
             Self::Close => "Close",
@@ -106,6 +110,7 @@ impl ToolbarItem {
             Self::Copy => Action::Copy,
             Self::Save => Action::Save,
             Self::Ocr => Action::Ocr,
+            Self::Translate => Action::Translate,
             Self::Scp => Action::Scp,
             Self::Pin => Action::Pin,
             Self::Close => Action::Cancel,
@@ -359,6 +364,7 @@ mod tests {
         assert_eq!(ToolbarItem::Close.action(), Some(Action::Cancel));
         assert_eq!(ToolbarItem::Move.action(), Some(Action::MoveSelection));
         assert_eq!(ToolbarItem::Color.action(), None);
+        assert_eq!(ToolbarItem::Translate.action(), Some(Action::Translate));
         assert_eq!(
             ToolbarItem::Tool(Tool::Text).action(),
             Some(Action::Tool(Tool::Text))
@@ -373,7 +379,7 @@ mod tests {
 
     #[test]
     fn full_toolbar_size_matches_the_specification() {
-        // 19 buttons in 3 groups: 19*36 + 16*4 + 2*10 = 768, + 2*10 padding.
+        // 20 buttons in 3 groups: 20*36 + 17*4 + 2*10 = 808, + 2*10 padding.
         let l = Layout::place(
             &all(),
             Rect::new(600, 500, 800, 300),
@@ -381,12 +387,12 @@ mod tests {
             ToolbarPosition::Top,
             1.0,
         );
-        assert_eq!((l.rect.width, l.rect.height), (788, 52));
+        assert_eq!((l.rect.width, l.rect.height), (828, 52));
         assert_eq!(l.orientation, Orientation::Horizontal);
         // Centred above the selection, 8 px away.
         assert_eq!(
             l.rect,
-            Rect::new(600 + (800 - 788) / 2, 500 - 52 - 8, 788, 52)
+            Rect::new(600 + (800 - 828) / 2, 500 - 52 - 8, 828, 52)
         );
     }
 
@@ -460,7 +466,7 @@ mod tests {
     #[test]
     fn names_roundtrip() {
         let items = all();
-        assert_eq!(items.len(), 19);
+        assert_eq!(items.len(), 20);
         for i in items {
             assert_eq!(ToolbarItem::from_name(i.name()), Some(i));
         }

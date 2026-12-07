@@ -260,6 +260,8 @@ pub enum Action {
     Cancel,
     /// Run OCR on the selection.
     Ocr,
+    /// Run OCR on the selection and translate the text.
+    Translate,
     /// Upload the selection over SCP.
     Scp,
     /// Pin the selection in a floating window.
@@ -281,6 +283,7 @@ impl Action {
             Action::Copy,
             Action::Pin,
             Action::Ocr,
+            Action::Translate,
             Action::Scp,
             Action::ColorPicker,
             Action::Cancel,
@@ -304,6 +307,7 @@ impl Action {
             Action::Copy => "Copy",
             Action::Cancel => "Cancel",
             Action::Ocr => "Ocr",
+            Action::Translate => "Translate",
             Action::Scp => "Scp",
             Action::Pin => "Pin",
             Action::ColorPicker => "ColorPicker",
@@ -338,6 +342,7 @@ impl Action {
             Action::Copy => primary("C"),
             Action::Cancel => Shortcut::known("Escape"),
             Action::Ocr => primary("R"),
+            Action::Translate => primary("T"),
             Action::Scp => primary("X"),
             Action::Pin => primary("K"),
             Action::ColorPicker => primary("V"),
@@ -481,10 +486,11 @@ mod tests {
     fn defaults_match_the_specification_and_have_no_conflicts() {
         let b = Bindings::default();
         assert_eq!(b.get(Action::Ocr).unwrap().to_string(), "Ctrl+R");
+        assert_eq!(b.get(Action::Translate).unwrap().to_string(), "Ctrl+T");
         assert_eq!(b.get(Action::Tool(Tool::Eraser)).unwrap().to_string(), "E");
         assert_eq!(b.get(Action::Capture).unwrap().to_string(), "PrintScreen");
         assert!(b.conflicts().is_empty());
-        assert_eq!(b.iter().count(), 20);
+        assert_eq!(b.iter().count(), 21);
     }
 
     #[test]

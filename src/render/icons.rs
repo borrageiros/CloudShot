@@ -112,6 +112,12 @@ fn shape(item: ToolbarItem) -> Shape {
             "M8 12 H16",
             "M8 15 H13",
         ]),
+        ToolbarItem::Translate => outline(&[
+            "M3 17 L7.25 5 L11.5 17",
+            "M4.6 12.6 H9.9",
+            "M15 9 H19 Q21 9 21 11 V16 Q21 18 19 18 H18.5 V21 L15.5 18 H15 Q13 18 13 16 V11 Q13 9 15 9 Z",
+            "M16 13.5 H18",
+        ]),
         ToolbarItem::Scp => outline(&[
             "M8 18 H7 A4.5 4.5 0 0 1 6.3 9.06 A6 6 0 0 1 17.7 9.5 A4.25 4.25 0 0 1 17 18 H16",
             "M12 12 V21",

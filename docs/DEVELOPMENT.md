@@ -27,6 +27,30 @@ rustup target add i686-pc-windows-msvc
 cargo clippy --target i686-pc-windows-msvc
 ```
 
+Translation without the UI: translate standard input, downloading the
+models the first time. Before a release exists for the current version,
+serve the assets from a folder (for example with `python3 -m http.server`)
+and point `CLOUDSHOT_TRANSLATION_URL` at it:
+
+```sh
+echo "Hola, esto es una prueba." | cargo run -- --translate-text auto en
+CLOUDSHOT_TRANSLATION_URL=http://127.0.0.1:8000 cargo run -- --translate-text es en < text.txt
+```
+
+The model list is generated from Mozilla's registry, and the same script
+downloads the assets (the release workflow runs `fetch`). Python 3,
+standard library only:
+
+```sh
+python3 scripts/translation-models.py update      # rewrite packaging/translation/models.txt
+python3 scripts/translation-models.py fetch DIR   # every asset, checked, + the MPL-2.0 text
+```
+
+`update` picks Mozilla's released model per direction (base-memory, else
+tiny) for the languages that have both directions, and downloads only new
+or changed files to measure them. A new language also needs a
+`model::translate::Language` variant and its name in `locales/`.
+
 After an intentional visual change to the renderer, regenerate the golden
 images and review them:
 
@@ -97,6 +121,11 @@ Each OS builds its own installer formats; use CI to get all of them.
 
 The bundled font Noto Sans is licensed under the SIL Open Font License; see
 [assets/fonts/NotoSans-OFL.txt](../assets/fonts/NotoSans-OFL.txt).
+
+The translation engine (`fxtranslate`) and Mozilla's Firefox Translations
+models are MPL-2.0 ([packaging/translation/MPL-2.0.txt](../packaging/translation/MPL-2.0.txt));
+`packaging/translation/models.txt` names the source of every model. The
+models are release assets, not part of the repository.
 
 ## Documentation
 

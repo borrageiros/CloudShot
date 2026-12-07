@@ -35,6 +35,7 @@ impl App {
         self.close_overlay();
         let file_name = cloudshot::model::output::upload_file_name(crate::actions::now());
         let sink = outcome_sink(&self.proxy);
+        tracing::info!(provider = ?self.settings.upload_provider, file_name, "upload started");
         match self.settings.upload_provider {
             UploadProvider::Quax => {
                 let expiry = self.settings.quax_expiry;
@@ -65,6 +66,7 @@ impl App {
     ///
     /// The notification says the link was copied only when it was.
     pub(super) fn uploaded(&self, file_name: String, link: Option<String>) {
+        tracing::info!(file_name, link = link.is_some(), "upload finished");
         match link {
             Some(link) => self.copy(Content::Text(link), Copied::UploadLink { file_name }),
             None => self.notify(NotificationKind::Scp, "scp", &[("file", &file_name)]),

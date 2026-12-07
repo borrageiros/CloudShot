@@ -6,6 +6,7 @@
 //! [`AppEvent`]s through the loop proxy. Slow work never runs here.
 
 mod autostart;
+mod child;
 mod commands;
 pub(crate) mod instance;
 pub(crate) mod logging;
@@ -14,7 +15,7 @@ mod update;
 mod upload;
 
 use std::path::PathBuf;
-use std::process::{Command, ExitCode};
+use std::process::ExitCode;
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -54,8 +55,13 @@ pub(crate) enum AppEvent {
     SettingsChanged(Box<Settings>),
     /// A copy / save worker finished.
     Action(Outcome),
-    /// The startup update check finished.
-    UpdateChecked(Result<Status, UpdateError>),
+    /// Check for updates now (tray).
+    CheckUpdate,
+    /// An update check finished; `manual` when the user asked for it.
+    UpdateChecked {
+        result: Result<Status, UpdateError>,
+        manual: bool,
+    },
     /// Open the download page (tray).
     OpenDownloadPage,
 }
@@ -68,6 +74,8 @@ pub(crate) struct Launch {
     pub(crate) capture_now: bool,
     /// Resolved file locations.
     pub(crate) paths: Paths,
+    /// The logger, told about log settings changes.
+    pub(crate) log: logging::Logging,
 }
 
 /// Runs the tray app until the user exits.
@@ -115,7 +123,9 @@ pub(crate) fn run(launch: Launch) -> ExitCode {
         icon_png: ICON_PNG,
         data_dir: launch.paths.data.clone(),
     });
+    launch.log.apply(&settings.log);
     let mut app = App {
+        log: launch.log,
         catalog,
         settings,
         proxy,
@@ -132,6 +142,7 @@ pub(crate) fn run(launch: Launch) -> ExitCode {
         overlay_busy: false,
         last_save_dir: None,
         update: None,
+        checking_update: false,
     };
     match event_loop.run_app(&mut app) {
         Ok(()) => ExitCode::SUCCESS,
@@ -143,6 +154,7 @@ pub(crate) fn run(launch: Launch) -> ExitCode {
 }
 
 struct App {
+    log: logging::Logging,
     proxy: EventLoopProxy<AppEvent>,
     settings: Settings,
     catalog: Catalog,
@@ -165,6 +177,8 @@ struct App {
     last_save_dir: Option<PathBuf>,
     /// Version of a newer release, once the update check found one.
     update: Option<String>,
+    /// A check asked for from the tray is running.
+    checking_update: bool,
 }
 
 impl ApplicationHandler<AppEvent> for App {
@@ -185,7 +199,7 @@ impl ApplicationHandler<AppEvent> for App {
             if std::mem::take(&mut self.capture_now) {
                 self.start_capture();
             }
-            update::start_check(&self.proxy);
+            update::start_check(&self.proxy, false);
         }
     }
 
@@ -195,6 +209,7 @@ impl ApplicationHandler<AppEvent> for App {
         if let Some(i) = self.pins.iter().position(|p| p.id() == id) {
             if self.pins[i].window_event(event) {
                 self.pins.remove(i);
+                tracing::info!(open = self.pins.len(), "pins left");
             }
             return;
         }
@@ -215,10 +230,11 @@ impl ApplicationHandler<AppEvent> for App {
         match event {
             AppEvent::Capture => self.start_capture(),
             AppEvent::CaptureFinished(result) => self.capture_finished(event_loop, result),
-            AppEvent::OpenSettings => open_settings(),
+            AppEvent::OpenSettings => child::open_settings(),
             AppEvent::SettingsChanged(s) => self.apply_settings(*s),
             AppEvent::Action(outcome) => self.action_finished(outcome),
-            AppEvent::UpdateChecked(result) => self.update_checked(result),
+            AppEvent::CheckUpdate => self.check_update(),
+            AppEvent::UpdateChecked { result, manual } => self.update_checked(result, manual),
             AppEvent::OpenDownloadPage => crate::actions::update::open_download_page(),
             AppEvent::Exit => {
                 tracing::info!("exit requested");
@@ -236,15 +252,18 @@ impl App {
             tooltip: self.catalog.t("tray.tooltip"),
             capture: self.catalog.t("tray.capture"),
             settings: self.catalog.t("tray.settings"),
+            check_update: self.catalog.t("tray.check_update"),
             exit: self.catalog.t("tray.exit"),
             update: self.update_label(),
             icon: tray_icon_image(),
         };
         let proxy = self.proxy.clone();
         let sink = Arc::new(move |action: TrayAction| {
+            tracing::info!(?action, "tray menu");
             let event = match action {
                 TrayAction::Capture => AppEvent::Capture,
                 TrayAction::Settings => AppEvent::OpenSettings,
+                TrayAction::CheckUpdate => AppEvent::CheckUpdate,
                 TrayAction::Exit => AppEvent::Exit,
                 TrayAction::Update => AppEvent::OpenDownloadPage,
             };
@@ -265,6 +284,7 @@ impl App {
         };
         let proxy = self.proxy.clone();
         let sink = Arc::new(move || {
+            tracing::info!("capture hotkey pressed");
             let _ = proxy.send_event(AppEvent::Capture);
         });
         let description = self.catalog.t("hotkey.capture_description");
@@ -377,6 +397,9 @@ impl App {
         if old.start_with_os != self.settings.start_with_os {
             autostart::apply(self.settings.start_with_os);
         }
+        if old.log != self.settings.log {
+            self.log.apply(&self.settings.log);
+        }
     }
 }
 
@@ -384,24 +407,6 @@ impl App {
 pub(crate) fn catalog_for(settings: &Settings) -> Catalog {
     let os = sys_locale::get_locale();
     Catalog::new(settings.language.as_deref(), os.as_deref())
-}
-
-/// The settings run in their own process (`--settings`), so a toolkit
-/// failure there cannot take the tray app down.
-/// Spawned from a worker: no subprocess calls on the main thread.
-fn open_settings() {
-    let spawned = std::thread::Builder::new()
-        .name("open-settings".into())
-        .spawn(|| {
-            let child =
-                std::env::current_exe().and_then(|exe| Command::new(exe).arg("--settings").spawn());
-            if let Err(e) = child {
-                tracing::warn!(error = %e, "cannot open the settings");
-            }
-        });
-    if let Err(e) = spawned {
-        tracing::warn!(error = %e, "cannot start the settings thread");
-    }
 }
 
 /// The bundled app icon.

@@ -139,7 +139,12 @@ Before adding a crate:
 - `tracing`, written to a daily-rotated log file (`app/logging.rs`). Debug
   builds also log to stderr. No `println!` or `eprintln!` (lints) except CLI
   output in `main.rs`.
-- Never log secrets: passphrases, keys, clipboard contents.
+- Every user action and its result is logged at `info` (tray entry, hotkey,
+  overlay command, copy, pin opened / closed / level, upload started /
+  finished), so a report can be traced from the log alone. Failures are
+  `warn` or `error`, logged once where they happen.
+- Never log secrets: passphrases, keys, clipboard contents. Log what was
+  copied (`Copied::kind`), not the text.
 
 ## Formatting
 

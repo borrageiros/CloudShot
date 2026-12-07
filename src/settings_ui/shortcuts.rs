@@ -13,12 +13,13 @@ use crate::i18n::Catalog;
 use crate::platform;
 
 /// Overlay actions, in the order the tab lists them.
-const ACTIONS: [Action; 8] = [
+const ACTIONS: [Action; 9] = [
     Action::Undo,
     Action::Save,
     Action::Copy,
     Action::Pin,
     Action::Ocr,
+    Action::Translate,
     Action::Scp,
     Action::ColorPicker,
     Action::Cancel,
@@ -168,6 +169,7 @@ pub(super) fn label(catalog: &Catalog, action: Action) -> String {
         Action::Copy => "settings.shortcuts.copy".into(),
         Action::Cancel => "settings.shortcuts.cancel".into(),
         Action::Ocr => "settings.shortcuts.ocr".into(),
+        Action::Translate => "settings.shortcuts.translate".into(),
         Action::Scp => "settings.shortcuts.scp".into(),
         Action::Pin => "settings.shortcuts.pin".into(),
         Action::ColorPicker => "settings.shortcuts.color_picker".into(),

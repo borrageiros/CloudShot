@@ -11,9 +11,12 @@
 mod about;
 mod general;
 mod keys;
+mod log_viewer;
+mod logs;
 mod notifications;
 mod scp;
 mod shortcuts;
+mod translation;
 
 use std::process::ExitCode;
 use std::sync::mpsc::{self, Receiver};
@@ -48,7 +51,11 @@ pub(crate) fn run(paths: &Paths) -> ExitCode {
         ..Default::default()
     };
     let app = SettingsApp::new(paths.clone(), settings, catalog);
-    match eframe::run_native("CloudShot", options, Box::new(|_| Ok(Box::new(app)))) {
+    let create = |cc: &eframe::CreationContext<'_>| {
+        cc.egui_ctx.set_fonts(crate::translate_ui::fonts());
+        Ok(Box::new(app) as Box<dyn eframe::App>)
+    };
+    match eframe::run_native("CloudShot", options, Box::new(create)) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             tracing::error!(error = %e, "cannot open the settings window");
@@ -63,15 +70,17 @@ enum Tab {
     Shortcuts,
     Scp,
     Notifications,
+    Logs,
     About,
 }
 
 impl Tab {
-    const ALL: [Tab; 5] = [
+    const ALL: [Tab; 6] = [
         Tab::General,
         Tab::Shortcuts,
         Tab::Scp,
         Tab::Notifications,
+        Tab::Logs,
         Tab::About,
     ];
 
@@ -81,6 +90,7 @@ impl Tab {
             Tab::Shortcuts => "settings.tab_shortcuts",
             Tab::Scp => "settings.tab_scp",
             Tab::Notifications => "settings.tab_notifications",
+            Tab::Logs => "settings.tab_logs",
             Tab::About => "settings.tab_about",
         }
     }
@@ -147,11 +157,16 @@ pub(crate) struct SettingsApp {
     confirm_reset: bool,
     message: Option<Message>,
     update_check: about::UpdateCheck,
+    logs: logs::LogsTab,
+    models: translation::Models,
 }
 
 impl SettingsApp {
     fn new(paths: Paths, settings: Settings, catalog: Catalog) -> Self {
+        let log_dir = crate::app::logging::folder(&paths.logs, &settings.log);
         Self {
+            logs: logs::LogsTab::new(log_dir, paths.logs.clone()),
+            models: translation::Models::new(paths.translation.clone()),
             paths,
             catalog,
             ocr_text: settings.ocr_languages.join(", "),
@@ -323,16 +338,23 @@ impl eframe::App for SettingsApp {
             ui.add_space(6.0);
         });
         egui::CentralPanel::default().show(ui, |ui| {
+            // The viewer scrolls by itself and fills the rest of the tab.
+            if self.tab == Tab::Logs {
+                logs::show(self, ui);
+                return;
+            }
             egui::ScrollArea::vertical().show(ui, |ui| match self.tab {
                 Tab::General => general::show(self, ui),
                 Tab::Shortcuts => shortcuts::show(self, ui),
                 Tab::Scp => scp::show(self, ui),
                 Tab::Notifications => notifications::show(self, ui),
+                Tab::Logs => {}
                 Tab::About => about::show(self, ui),
             });
         });
         let ctx = ui.ctx().clone();
         self.reset_dialog(&ctx);
+        logs::delete_dialog(self, &ctx);
         about::update_dialog(self, &ctx);
 
         if self.edited.language != previous_language {

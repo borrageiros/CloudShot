@@ -15,8 +15,8 @@ factor. User-facing texts are in `locales/`.
 
 1. A tray-only process: no taskbar entry, no visible main window (macOS: a
    menu bar item, no Dock icon).
-2. The tray menu offers **Capture Screen**, **Settings**, a separator and
-   **Exit**. While a newer version exists, **Download CloudShot X** comes
+2. The tray menu offers **Capture Screen**, **Settings**, **Check for
+   Updates**, a separator and **Exit**. While a newer version exists, **Download CloudShot X** comes
    first. Double-clicking the tray icon (Windows) or activating it (Linux)
    starts a capture.
 3. The capture shortcut is global and configurable: PrintScreen, or
@@ -140,7 +140,7 @@ committed (`render::draw_element`, anti-aliased).
 1. Pen, Eraser, Rectangle, Filled rectangle, Pixelate, Arrow, Highlighter,
    Line, Steps, Text.
 2. Move, Color, Undo.
-3. Copy, Save, OCR, Upload, Pin, Cancel.
+3. Copy, Save, OCR, Translate, Upload, Pin, Cancel.
 
 **Visibility:** each button can be hidden in Settings. Upload also requires a
 ready provider: always with qu.ax, a non-empty host with SCP.
@@ -183,6 +183,7 @@ needs them.
 | Copy | two overlapping rounded squares |
 | Save | floppy disk |
 | OCR | scan corners around lines of text |
+| Translate | letter "A" next to a speech bubble |
 | Upload | cloud with an up arrow |
 | Pin | pushpin, upright |
 | Cancel | X |
@@ -234,7 +235,7 @@ Only the configured shortcuts count: there are no hidden aliases.
 5. Copy, Save and Pin need a selection. Copy closes the overlay; Save closes
    it only when the file was written.
 6. Undo.
-7. OCR and Upload need a selection.
+7. OCR, Translate and Upload need a selection.
 
 ## Actions
 
@@ -287,6 +288,15 @@ Only the configured shortcuts count: there are no hidden aliases.
 - Errors are specific: Tesseract not found, language data missing, timed
   out.
 
+**Translate** (default Ctrl+T, macOS Cmd+T)
+- Runs OCR exactly as above (same languages, models, wait cursor, empty
+  result dialog and errors), then closes the overlay and opens the
+  translation window (see [Translation](#translation)) with the text,
+  instead of copying it. No notification.
+- The text reaches the window through its standard input, never a file.
+  If the window cannot be started: error box "Could not open the
+  translation window."
+
 **Upload**
 - Goes to the provider of `upload.provider`: qu.ax (default) or SCP.
 - File name: `cloudshot_yyyyMMdd_HHmmss.png` (local time), with annotations.
@@ -338,7 +348,7 @@ shortcut, autostart).
 |---|---|
 | `language` | empty: follow the OS (English or Spanish) |
 | `start_with_os` | **true** |
-| Shortcuts: Undo, Save, Copy, Cancel, Ocr, Scp, Pin, ColorPicker | Ctrl+Z, Ctrl+S, Ctrl+C, Escape, Ctrl+R, Ctrl+X, Ctrl+K, Ctrl+V (macOS: Cmd instead of Ctrl) |
+| Shortcuts: Undo, Save, Copy, Cancel, Ocr, Translate, Scp, Pin, ColorPicker | Ctrl+Z, Ctrl+S, Ctrl+C, Escape, Ctrl+R, Ctrl+T, Ctrl+X, Ctrl+K, Ctrl+V (macOS: Cmd instead of Ctrl) |
 | Shortcuts: Pen, Rectangle, FilledRectangle, Pixelate, Arrow, Highlighter, Line, Steps, Text, Eraser, MoveSelection | P R F X A H L N T E M |
 | Shortcut: Capture (global) | PrintScreen (macOS: Cmd+Shift+2) |
 | `overlay.color_format` | RGB (also HEX, HSL; unknown values become RGB) |
@@ -356,6 +366,10 @@ shortcut, autostart).
 | `scp.port` | 22 |
 | `ocr.languages` | `spa`, `eng` |
 | `ocr.model` | fast |
+| `log.level` | `info` (also `error`, `warn`, `debug`; unknown values become `info`) |
+| `log.keep_days` | 7 (clamped to 1–365) |
+| `log.folder` | "": the OS data folder + `logs/` |
+| `translation.target` | `en` (a language code from § Translation; unknown values become `en`) |
 
 The SCP key passphrase is not in the file: it is kept in the OS keychain
 (service `CloudShot`, account `scp-key-passphrase`).
@@ -364,10 +378,11 @@ The SCP key passphrase is not in the file: it is kept in the OS keychain
 
 | Tab | Contents |
 |---|---|
-| General | start at login; language; colour format; default colour; palette (add, change, remove, restore the defaults); default tool; toolbar position; re-select on outside click; history; OCR languages and model; 19 toolbar check boxes in 3 columns |
-| Shortcuts | the global capture shortcut, 9 actions and 10 tools; each row can be recorded, set to its default or cleared; a combination used by another overlay action is refused. Print Screen and Pause cannot be recorded (the toolkit has no key for them) |
+| General | start at login; language; colour format; default colour; palette (add, change, remove, restore the defaults); default tool; toolbar position; re-select on outside click; history; OCR languages and model; Translation: "Translate to" (the languages with models, by localised name) and the downloaded models, each with its size in MB (rounded up) and "Delete" ("None yet…" when there are none; an error line when the folder cannot be read or changed); 20 toolbar check boxes in 3 columns |
+| Shortcuts | the global capture shortcut, 10 actions and 10 tools; each row can be recorded, set to its default or cleared; a combination used by another overlay action is refused. Print Screen and Pause cannot be recorded (the toolkit has no key for them) |
 | Upload | provider (qu.ax / My server (SCP)); qu.ax shows how long images are kept (1 day, 7 days, 30 days, 1 year, permanent) and a note that links are public until they expire; SCP shows host (`root@server.com`), port, remote path (`/var/www/screenshots/`), key path + Browse, passphrase + show toggle, clipboard text (`https://my-server.com/screenshots/<image>`) |
 | Notifications | master switch + 7 categories, disabled when the master is off |
+| Logs | detail level, days kept, folder (Browse, Default); the folder being written to with "Open folder" and "Delete logs"; the log viewer (see [Logs](#logs)) |
 | About | version; links to GitHub, borrageiros.com and the download page; "Check for updates" |
 
 Save writes the file; Cancel discards; Reset restores the defaults on the
@@ -404,6 +419,126 @@ element `<AppSettings>`) is imported once and never written
 | 10 | all notifications on |
 | 11 | enable Pin, shortcut Ctrl+K, notify on Pin |
 
+## Logs
+
+- One file per UTC day, `cloudshot.YYYY-MM-DD.log`, in the log folder:
+  `log.folder`, else the OS data folder + `logs/` (`%LOCALAPPDATA%\CloudShot\data\logs`,
+  `~/.local/share/cloudshot/logs`, `~/Library/Application Support/CloudShot/logs`).
+  Lines are the `tracing` text format with UTC times.
+- Both the tray app and the settings window write there; the settings
+  window reads `log.level` and `log.folder` when it opens.
+- **Detail level**: Errors only (`error`), Warnings and errors (`warn`),
+  Information (`info`, default), Debug (`debug`: CloudShot's own debug
+  lines; other libraries stay at `info`). A non-empty `CLOUDSHOT_LOG`
+  (`EnvFilter` syntax) wins over the setting; the settings window then
+  disables the choice and says so.
+- **Days kept**: files whose day is `keep_days` or more days before today
+  (UTC) are removed: at start, when the log settings change and every hour.
+  Today's file is never removed.
+- **Folder**: changing it moves nothing; new lines go to the new folder,
+  older files stay where they were. The settings apply when saved, without
+  a restart (level, days and folder).
+- **Open folder** creates the folder if needed and opens it in the file
+  manager (Explorer, Finder, `xdg-open`).
+- **Delete logs** asks "Delete every log file in this folder? Today's file
+  is emptied." and then removes every log file of the folder being written
+  to; today's is emptied instead, because the app keeps writing to it. It
+  reports how many files went.
+- The buttons and the viewer use the folder the app writes to when the
+  settings window opened, not an unsaved new one.
+- **Viewer**: reads the folder on a worker thread; shows each entry on one
+  line (local time `YYYY-MM-DD HH:MM:SS.mmm`, level, `target: message`); an
+  entry with line breaks shows its first line plus " …" and the whole text
+  on hover. Errors are red, warnings orange, debug grey. Only the newest
+  100,000 entries are loaded.
+  - Filters: search text (case-insensitive, over the whole shown line), day
+    ("All days" or a local day that has lines), levels (Errors, Warnings,
+    Information, Debug; Debug includes trace). All on by default.
+  - "Follow live" reads what was appended every 2 s and keeps the view at
+    the end; "Reload" reads at once.
+  - "Copy shown lines" puts the filtered lines on the clipboard, in local
+    time.
+  - Status: "Lines: {shown} of {total}", the copied count after a copy, or
+    "The log folder cannot be read."
+- Never logged: passphrases, keys, clipboard contents.
+
+## Translation
+
+Translates OCR text on the computer, with Mozilla's Firefox Translations
+models (`model::translate`, `actions::translate`). The Translate button
+of the capture toolbar opens the translation window, `cloudshot
+--translate` (text on standard input); `cloudshot
+--translate-text <from|auto> <to>` is the developer diagnostic (standard
+input in, translation out, progress on standard error).
+
+**Translation window** (`translate_ui`, egui, its own process like the
+settings; several can be open):
+- Title "Translation", 820×480, at least 480×300.
+- Top bar: source language, "(detected)" while the source is the
+  detector's guess, a swap button (⇄, tooltip "Swap languages"), target
+  language. The lists hold the languages with models (English included),
+  sorted by their localised name, plus the current ones.
+- Two columns: "Original" (editable; hint "Type or paste the text to
+  translate.") and "Translation" (read-only, selectable).
+- Bottom bar: "Copy translation", "Copy original" (each disabled while its
+  text is empty) and a status: "Downloading the {from} → {to} model: {done}
+  of {total} MB", "Translating…", "Copied to the clipboard.", "Nothing to
+  translate yet.", "The text is already in {language}." or an error in red.
+- It translates at once when opened, when a language changes and 600 ms
+  after the last edit of the original. Only the newest request counts.
+  Swapping exchanges the languages and, when there is a translation, makes
+  it the new original.
+- Errors: no model for the pair, download failed (connection), damaged
+  download, model folder not writable, model not loadable (removed, so the
+  next try downloads it again).
+- The target language is `translation.target` (default `en`); the source
+  is guessed as below.
+- Only language codes, character counts and timings reach the log, never
+  the text.
+- egui's font lacks a few letters (Azerbaijani `ə`) and the arrow `→`:
+  the bundled Noto Sans, then egui's monospace font, are the fallbacks,
+  in this window and in the settings.
+
+- **Languages** (Latin script only), by model code: af, az, ca, cs, da,
+  de, en, es, et, fi, fr, hr, hu, id, it, lt, lv, nb (Tesseract `nor`), nl,
+  pl, pt, ro, sk, sl, sv, tl, tr. Each language maps to its Tesseract code
+  (`es` ↔ `spa`).
+- **Offered:** a language is offered when the release has its models in
+  both directions (to and from English). Today: every language above but
+  az and hr, for which Mozilla has released no model into English yet.
+- **Route:** every model translates to or from English. Two languages
+  other than English go through English (two models, about twice the
+  time); the same language on both sides needs none.
+- **Source language:** detected from the text (`whatlang`) when the
+  detector is confident and the language is offered; else the first OCR
+  language (in settings order) that is not the target; else English, or
+  Spanish when the target is English.
+- **OCR lines:** lines are joined into the sentences they belong to before
+  translating. A line goes on with the next unless it ends with `.`, `!`,
+  `?`, `:` or `;` (closing quotes and brackets ignored) or the next line
+  starts a list item (`-`, `•`, `*`, `–`, `—`, `1.`, `1)`); a blank line
+  ends a paragraph; a word split by a hyphen at a line end before a
+  lower-case letter is joined. The result has one paragraph per line.
+- **Models:** one per direction (weights, vocabulary and lexical
+  shortlist), Mozilla's released model of each direction: the base-memory
+  architecture where there is one (about 26 MB to download, gzip, and
+  37 MB on disk), else tiny (about 14 MB and 22 MB). They are not bundled:
+  each one is downloaded the first time it is needed from the assets of
+  the GitHub release of the running version
+  (`https://github.com/borrageiros/CloudShot/releases/download/v{version}/`;
+  `CLOUDSHOT_TRANSLATION_URL` replaces that folder). The list, with the
+  size and SHA-256 of every asset, is built into the app
+  (`packaging/translation/models.txt`).
+- A downloaded file whose size or SHA-256 differs is discarded and the
+  pair stays not installed. Files are unpacked under a temporary name and
+  renamed once complete. A pair whose files the engine refuses is removed,
+  so the next use downloads it again.
+- Models are kept in the data folder, `translation/<from>-<to>/`
+  (`model.bin`, `vocab.spm`, `lex.bin`). Downloads time out after 15 min.
+- The engine runs in its portable (pure Rust) mode on every CPU: the
+  faster AVX2 mode has no CPU check and would crash processors without
+  AVX2.
+
 ## SCP details
 
 - Built-in SSH client; the server needs the `scp` command (`scp -d -t`).
@@ -430,8 +565,18 @@ element `<AppSettings>`) is imported once and never written
 - `tag_name` is reduced to its first `\d+(\.\d+)*` match and compared
   numerically with the current version (`2.10` > `2.9`; missing parts count
   as 0, so `3.0` = `3.0.0`).
-- A network error is reported as such in Settings → About (never as "up to
-  date"); at startup it is only logged.
+- When it runs: once at startup, from Settings → About, and from the tray
+  (**Check for Updates**).
+- At startup a newer version gives a notification (if allowed) and the
+  **Download CloudShot X** tray entry; anything else is only logged.
+- From the tray the answer is always a message box, whatever the
+  notification settings: "CloudShot is up to date. Current version: {current}"
+  (information); a newer version asks "A new version ({latest}) is
+  available… Open the download page?" with Yes / No (Yes opens it) and
+  also adds the tray entry; a failure says "Could not check for updates.
+  Please try again later." (error). A click while a check runs is ignored.
+- A network error is reported as such in Settings → About and from the
+  tray (never as "up to date"); at startup it is only logged.
 - The update link always points to the download page.
 
 ## Autostart and installer
@@ -451,7 +596,8 @@ macOS a LaunchAgent; Linux `~/.config/autostart`.
   `CloudShot_is1`), it asks to uninstall it (one UAC prompt); skipped in
   silent installs.
 - Uninstall closes CloudShot and removes the app, the Run value, the AUMID
-  key, the logs and the notification icon; `settings.toml` is kept.
+  key, the logs (default folder only) and the notification icon;
+  `settings.toml` is kept.
 
 **Release assets:** `CloudShot-{ver}-{os}-{arch}` plus `-setup.exe`,
 `-portable.zip`, `-portable.tar.gz`, `.deb`, `.AppImage` or `.dmg`, and

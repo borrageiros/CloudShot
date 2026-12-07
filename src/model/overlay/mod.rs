@@ -64,6 +64,8 @@ pub enum Command {
     Pin,
     /// OCR the selection.
     Ocr,
+    /// OCR the selection, then translate the text.
+    Translate,
     /// Upload the selection over SCP.
     Scp,
     /// Eyedropper click: copy the colour at this point, then close.
@@ -366,6 +368,7 @@ impl Overlay {
             ToolbarItem::Copy => return output(Command::Copy),
             ToolbarItem::Save => return output(Command::Save),
             ToolbarItem::Ocr => return output(Command::Ocr),
+            ToolbarItem::Translate => return output(Command::Translate),
             ToolbarItem::Scp => return output(Command::Scp),
             ToolbarItem::Pin => return output(Command::Pin),
             ToolbarItem::Close => return Some(Command::Close),

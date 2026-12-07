@@ -26,6 +26,7 @@ Each release also lists the `SHA256SUMS.txt` of its files.
 - Configurable toolbar — show or hide each tool individually
 - Color picker with zoom preview (RGB, HEX, HSL)
 - OCR (text recognition) with clipboard copy, in English and Spanish out of the box
+- Translate the text of a capture on your computer, without an account (models downloaded on first use)
 - Pin a capture in a floating window that stays on top
 - Upload with one click to qu.ax (no setup) or to your own server over SCP with a built-in SSH client; the link is copied to the clipboard
 - Configurable keyboard shortcuts, including the capture shortcut
@@ -35,10 +36,10 @@ Each release also lists the `SHA256SUMS.txt` of its files.
 ## 🖱️ Usage
 
 Press `PrintScreen` (macOS: `Cmd+Shift+2`) or use the tray icon to start a
-capture. Select an area, then copy, save, pin, run OCR, or upload.
+capture. Select an area, then copy, save, pin, run OCR, translate, or upload.
 
 CloudShot runs in the system tray (macOS: the menu bar). Its menu has
-**Capture Screen**, **Settings** and **Exit**.
+**Capture Screen**, **Settings**, **Check for Updates** and **Exit**.
 
 ### Drawing tools
 
@@ -71,6 +72,7 @@ tool has a configurable keyboard shortcut in Settings.
 | Undo | `Ctrl+Z` | `Cmd+Z` |
 | Pin | `Ctrl+K` | `Cmd+K` |
 | OCR | `Ctrl+R` | `Cmd+R` |
+| Translate | `Ctrl+T` | `Cmd+T` |
 | Upload | `Ctrl+X` | `Cmd+X` |
 | Color picker | `Ctrl+V` | `Cmd+V` |
 | Pen | `P` | `P` |
@@ -92,7 +94,7 @@ Every shortcut can be changed in Settings.
 
 Open **Settings** from the tray menu (or run `cloudshot --settings`).
 
-- **General** — start at login, language, color picker format, default drawing color, palette colors, default tool, toolbar position, history size, OCR languages and model, toolbar tool visibility
+- **General** — start at login, language, color picker format, default drawing color, palette colors, default tool, toolbar position, history size, OCR languages and model, translation language and downloaded models, toolbar tool visibility
 - **Shortcuts** — the capture shortcut and every overlay key
 - **Upload** — qu.ax (and how long it keeps images) or your server (SCP) and its configuration
 - **Notifications** — which actions show a notification
@@ -221,5 +223,8 @@ for packaging, checks and the project documentation.
 ## 📄 License
 
 [MIT](LICENSE) © borrageiros. Bundled components keep their own licences:
-the Noto Sans font (SIL Open Font License) and, in the Windows and macOS
-packages, Tesseract and its libraries (texts in `tesseract/LICENSES/`).
+the Noto Sans font (SIL Open Font License), the translation engine
+[fxtranslate](https://crates.io/crates/fxtranslate) and Mozilla's
+[Firefox Translations](https://github.com/mozilla/translations) models
+(MPL-2.0, downloaded on first use) and, in the Windows and macOS packages,
+Tesseract and its libraries (texts in `tesseract/LICENSES/`).

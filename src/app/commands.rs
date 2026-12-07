@@ -1,5 +1,5 @@
 //! What the app does with overlay commands and worker results: copy, save,
-//! pin, OCR, colour pick, notifications and message boxes.
+//! pin, OCR, translation, colour pick, notifications and message boxes.
 //!
 //! Behaviour: docs/BEHAVIOUR.md § Actions.
 
@@ -8,9 +8,9 @@ use cloudshot::settings::NotificationKind;
 use winit::event_loop::ActiveEventLoop;
 use winit::window::{CursorIcon, Window};
 
-use super::{App, outcome_sink, window_icon};
+use super::{App, child, outcome_sink, window_icon};
 use crate::actions::clipboard::Content;
-use crate::actions::ocr::{self, OcrError};
+use crate::actions::ocr::{self, OcrError, Purpose};
 use crate::actions::save::{self, DialogTexts};
 use crate::actions::{Copied, Outcome, dialog};
 use crate::pin::{PinTexts, PinWindow};
@@ -23,6 +23,7 @@ impl App {
         command: OverlayCommand,
     ) {
         let Some(session) = &self.overlay else { return };
+        tracing::info!(?command, "overlay command");
         match command {
             OverlayCommand::Close => self.close_overlay(),
             OverlayCommand::Copy => {
@@ -54,8 +55,12 @@ impl App {
                     title: self.catalog.t("pin.title"),
                     on_top: self.catalog.t("pin.on_top"),
                 };
+                let (width, height) = (image.width(), image.height());
                 match PinWindow::open(event_loop, image, monitor, &texts, window_icon()) {
-                    Ok(pin) => self.pins.push(pin),
+                    Ok(pin) => {
+                        self.pins.push(pin);
+                        tracing::info!(width, height, open = self.pins.len(), "pin opened");
+                    }
                     Err(e) => {
                         tracing::error!(error = %e, "cannot open the pin window");
                         self.error(&self.catalog.t("error.pin"), None);
@@ -63,7 +68,8 @@ impl App {
                 }
             }
             OverlayCommand::Save => self.save(),
-            OverlayCommand::Ocr => self.ocr(),
+            OverlayCommand::Ocr => self.ocr(Purpose::Copy),
+            OverlayCommand::Translate => self.ocr(Purpose::Translate),
             OverlayCommand::Scp => self.upload(),
         }
     }
@@ -100,9 +106,10 @@ impl App {
         );
     }
 
-    /// Recognises the selection without annotations. The overlay waits
-    /// (busy cursor, input ignored) and closes once text is found.
-    fn ocr(&mut self) {
+    /// Recognises the selection without annotations, for `purpose`. The
+    /// overlay waits (busy cursor, input ignored) and closes once text is
+    /// found.
+    fn ocr(&mut self, purpose: Purpose) {
         if self.overlay_busy {
             return;
         }
@@ -118,17 +125,22 @@ impl App {
             image,
             self.settings.ocr_languages.clone(),
             self.settings.ocr_model,
+            purpose,
             outcome_sink(&self.proxy),
         );
     }
 
     pub(super) fn copy(&self, content: Content, what: Copied) {
         let sink = outcome_sink(&self.proxy);
+        let kind = what.kind();
         self.clipboard.set(content, move |result| {
             sink(match result {
-                Ok(()) => Outcome::Copied(what),
+                Ok(()) => {
+                    tracing::info!(what = kind, "copied to the clipboard");
+                    Outcome::Copied(what)
+                }
                 Err(e) => {
-                    tracing::warn!(error = %e, "copy failed");
+                    tracing::warn!(what = kind, error = %e, "copy failed");
                     Outcome::CopyFailed
                 }
             });
@@ -168,11 +180,22 @@ impl App {
                 let parent = self.overlay.as_ref().and_then(|s| s.main_window());
                 self.error(&message, parent);
             }
-            Outcome::OcrText(text) => {
+            Outcome::OcrText {
+                text,
+                purpose: Purpose::Copy,
+            } => {
                 self.close_overlay();
                 let preview = cloudshot::model::ocr::preview(&text);
                 self.copy(Content::Text(text), Copied::OcrText { preview });
             }
+            Outcome::OcrText {
+                text,
+                purpose: Purpose::Translate,
+            } => {
+                self.close_overlay();
+                child::open_translation(text, outcome_sink(&self.proxy));
+            }
+            Outcome::TranslationFailed => self.error(&self.catalog.t("error.translate"), None),
             Outcome::OcrEmpty => {
                 self.overlay_idle();
                 let parent = self.overlay.as_ref().and_then(|s| s.main_window());

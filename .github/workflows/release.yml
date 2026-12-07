@@ -121,10 +121,16 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
+      # The app downloads its translation models from the assets of its own
+      # release (packaging/translation/models.txt): fetch them from Mozilla,
+      # checked against that list, with the MPL-2.0 text.
+      - name: Translation models
+        run: python3 scripts/translation-models.py fetch dist
       - run: |
           cd dist
           sha256sum * > SHA256SUMS.txt

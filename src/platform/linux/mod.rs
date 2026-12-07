@@ -107,6 +107,11 @@ pub(crate) fn register_capture_hotkey(
     shortcuts::register(shortcut, description, sink)
 }
 
+/// Opens the folder `path` in the file manager.
+pub(crate) fn open_folder(path: &Path) -> std::io::Result<()> {
+    Command::new("xdg-open").arg(path).spawn().map(drop)
+}
+
 /// Opens a file with the desktop's default application.
 pub(crate) fn open_in_editor(path: &Path) -> std::io::Result<()> {
     Command::new("xdg-open").arg(path).spawn().map(drop)

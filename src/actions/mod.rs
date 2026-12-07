@@ -8,11 +8,13 @@
 pub(crate) mod clipboard;
 pub(crate) mod dialog;
 mod https;
+pub(crate) mod logs;
 pub(crate) mod notify;
 pub(crate) mod ocr;
 pub(crate) mod quax;
 pub(crate) mod save;
 pub(crate) mod scp;
+pub(crate) mod translate;
 pub(crate) mod update;
 
 use std::path::PathBuf;
@@ -45,6 +47,18 @@ pub(crate) enum Copied {
     },
 }
 
+impl Copied {
+    /// What was copied, for the log: never the clipboard content itself.
+    pub(crate) fn kind(&self) -> &'static str {
+        match self {
+            Self::Capture => "capture",
+            Self::OcrText { .. } => "ocr text",
+            Self::UploadLink { .. } => "upload link",
+            Self::Color { .. } => "colour",
+        }
+    }
+}
+
 /// Result of an action that ran on a worker.
 #[derive(Debug)]
 pub(crate) enum Outcome {
@@ -59,7 +73,12 @@ pub(crate) enum Outcome {
     /// Writing this file failed.
     SaveFailed(PathBuf),
     /// OCR found this text.
-    OcrText(String),
+    OcrText {
+        /// The recognised text.
+        text: String,
+        /// Where it goes next.
+        purpose: ocr::Purpose,
+    },
     /// OCR ran but found no text.
     OcrEmpty,
     /// OCR could not run.
@@ -73,6 +92,8 @@ pub(crate) enum Outcome {
     },
     /// The upload failed.
     UploadFailed(UploadError),
+    /// The translation window could not be started.
+    TranslationFailed,
 }
 
 /// Why an upload failed, by provider.

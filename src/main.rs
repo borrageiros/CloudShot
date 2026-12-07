@@ -9,6 +9,7 @@ mod pin;
 mod platform;
 mod present;
 mod settings_ui;
+mod translate_ui;
 
 use std::path::Path;
 use std::process::ExitCode;
@@ -26,14 +27,20 @@ fn main() -> ExitCode {
     match command {
         Command::Help => help(),
         Command::CaptureTo(path) => capture_to(&path),
+        Command::TranslateText { from, to } => translate_text(&from, &to),
+        Command::Translate => {
+            let paths = Paths::detect();
+            let _log = start_logging(&paths);
+            translate_ui::run(&paths, read_stdin())
+        }
         Command::Settings => {
             let paths = Paths::detect();
-            let _log = app::logging::init(&paths.logs);
+            let _log = start_logging(&paths);
             open_settings(&paths)
         }
         Command::Run | Command::Capture => {
             let paths = Paths::detect();
-            let _log = app::logging::init(&paths.logs);
+            let log = start_logging(&paths);
             let request = if command == Command::Capture {
                 Request::Capture
             } else {
@@ -48,6 +55,7 @@ fn main() -> ExitCode {
                     listener,
                     capture_now: request == Request::Capture,
                     paths,
+                    log,
                 }),
                 Err(e) => {
                     tracing::error!(error = %e, "cannot become the single instance");
@@ -56,6 +64,12 @@ fn main() -> ExitCode {
             }
         }
     }
+}
+
+/// Logging with the level and folder of the settings file.
+fn start_logging(paths: &Paths) -> app::logging::Logging {
+    let settings = app::store::log_settings(&paths.settings);
+    app::logging::init(&paths.logs, &settings)
 }
 
 /// `--settings`: the settings window. Where it cannot open (no OpenGL,
@@ -123,6 +137,100 @@ fn capture_to(path: &Path) -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+/// Standard input as text; empty when it is a terminal (the window was
+/// opened by hand) or cannot be read.
+fn read_stdin() -> String {
+    use std::io::{IsTerminal, Read};
+    let mut stdin = std::io::stdin();
+    if stdin.is_terminal() {
+        return String::new();
+    }
+    let mut text = String::new();
+    if let Err(e) = stdin.read_to_string(&mut text) {
+        tracing::warn!(error = %e, "cannot read the text to translate");
+    }
+    text
+}
+
+/// `--translate-text`: diagnostics for translation (models, engine).
+#[expect(clippy::print_stdout, clippy::print_stderr, reason = "CLI output")]
+fn translate_text(from: &str, to: &str) -> ExitCode {
+    use cloudshot::model::translate::{self, Language};
+    use std::io::Read;
+
+    let Some(to) = Language::from_code(to) else {
+        eprintln!("Unknown target language: {to}");
+        return ExitCode::from(2);
+    };
+    let mut text = String::new();
+    if let Err(e) = std::io::stdin().read_to_string(&mut text) {
+        eprintln!("Cannot read standard input: {e}");
+        return ExitCode::FAILURE;
+    }
+    let paths = Paths::detect();
+    let from = if from == "auto" {
+        let ocr = app::store::read(&paths.settings)
+            .map(|s| s.ocr_languages)
+            .unwrap_or_default();
+        let guess = translate::source_language(&text, &ocr, to);
+        eprintln!(
+            "Source language: {guess} ({})",
+            if translate::detect(&text).is_some() {
+                "detected"
+            } else {
+                "from the OCR languages"
+            }
+        );
+        guess
+    } else if let Some(lang) = Language::from_code(from) {
+        lang
+    } else {
+        eprintln!("Unknown source language: {from}");
+        return ExitCode::from(2);
+    };
+    let route: Vec<String> = translate::route(from, to)
+        .iter()
+        .map(|p| p.name())
+        .collect();
+    eprintln!("Route: {}", route.join(", "));
+    let dir = &paths.translation;
+    let started = std::time::Instant::now();
+    let mut last = 0;
+    let installed = actions::translate::install(dir, from, to, &mut |p| {
+        let percent = p.done * 100 / p.total.max(1);
+        if percent >= last + 10 || p.done == p.total {
+            last = percent;
+            eprintln!(
+                "Downloading {}: {percent}% of {} bytes",
+                p.pair.name(),
+                p.total
+            );
+        }
+    });
+    if let Err(e) = installed {
+        eprintln!("Cannot install the models: {e}");
+        return ExitCode::FAILURE;
+    }
+    let loaded = std::time::Instant::now();
+    let translator = match actions::translate::Translator::load(dir, from, to) {
+        Ok(t) => t,
+        Err(e) => {
+            eprintln!("Cannot load the models: {e}");
+            return ExitCode::FAILURE;
+        }
+    };
+    let translating = std::time::Instant::now();
+    let result = translator.translate(&text);
+    eprintln!(
+        "Models ready in {:?}, loaded in {:?}, translated in {:?}",
+        loaded - started,
+        translating - loaded,
+        translating.elapsed()
+    );
+    println!("{result}");
+    ExitCode::SUCCESS
 }
 
 #[expect(clippy::print_stdout, reason = "CLI output")]

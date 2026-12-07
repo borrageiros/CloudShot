@@ -1,6 +1,6 @@
 //! General tab: startup, language, colour format, default colour, palette,
-//! default tool,
-//! toolbar position, re-select, history, OCR languages and toolbar buttons.
+//! default tool, toolbar position, re-select, history, OCR languages,
+//! translation (`translation.rs`) and toolbar buttons.
 
 use cloudshot::model::annotation::Tool;
 use cloudshot::model::color::{Color, ColorFormat};
@@ -148,6 +148,10 @@ pub(super) fn show(app: &mut SettingsApp, ui: &mut egui::Ui) {
         });
         ui.weak(t("ocr_model_hint"));
     });
+
+    super::translation::show(app, ui);
+    let t = |key: &str| app.catalog.t(&format!("settings.general.{key}"));
+    let s = &mut app.edited;
 
     section(ui, &t("toolbar_tools"), &t("toolbar_tools_hint"), |ui| {
         let items: Vec<ToolbarItem> = ToolbarItem::all().collect();

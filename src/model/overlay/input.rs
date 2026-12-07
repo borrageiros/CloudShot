@@ -234,7 +234,11 @@ impl Overlay {
             self.undo();
             return None;
         }
-        for (action, command) in [(Action::Ocr, Command::Ocr), (Action::Scp, Command::Scp)] {
+        for (action, command) in [
+            (Action::Ocr, Command::Ocr),
+            (Action::Translate, Command::Translate),
+            (Action::Scp, Command::Scp),
+        ] {
             if is(action) {
                 return has_selection.then_some(command);
             }
@@ -488,6 +492,7 @@ mod tests {
         select(&mut o, (100, 100), (500, 400));
         assert_eq!(key(&mut o, "Ctrl+C"), Some(Command::Copy));
         assert_eq!(key(&mut o, "Ctrl+R"), Some(Command::Ocr));
+        assert_eq!(key(&mut o, "Ctrl+T"), Some(Command::Translate));
         key(&mut o, "R");
         assert_eq!(o.tool(), Tool::Rectangle);
         key(&mut o, "M");

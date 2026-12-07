@@ -24,6 +24,7 @@ tiny-skia = "0.12"  # 2D rendering of annotations, overlay and export
 ab_glyph = "0.2"    # glyph outlines for the bundled font
 serde = { version = "1", default-features = false, features = ["std", "derive"] }  # settings (de)serialisation
 toml = { version = "1", default-features = false, features = ["std", "parse", "display", "serde"] }  # settings file format, i18n catalogues
+whatlang = { version = "0.18", default-features = false }  # source language of OCR text to translate (MIT, pure Rust)
 
 # Binary-only (app shell). The core never uses these (tests/architecture.rs).
 winit = { version = "0.30", default-features = false, features = ["x11", "wayland", "wayland-dlopen", "rwh_06"] }  # event loop, windows
@@ -48,6 +49,11 @@ eframe = { version = "0.38", default-features = false, features = ["glow", "x11"
 # Update check: HTTPS to the GitHub API. rustls on ring (already used by russh), certificates from
 # the OS trust store (webpki-roots is CDLA-licensed); no default features (aws-lc-rs, gzip).
 ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "platform-verifier", "json"] }
+# Translation: Firefox Translations engine (MPL-2.0). Pinned: young crate. `portable` is pure Rust:
+# the default AVX2 kernel has no CPU detection and would crash CPUs without AVX2.
+fxtranslate = { version = "=0.5.0", default-features = false, features = ["portable", "lean-embed", "mmap"] }
+sha2 = { version = "0.11", default-features = false }   # checks downloaded translation models (already built for russh)
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }  # unpacks the gzip translation models (already built for png)
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }  # crypto provider handed to ureq
 serde_json = "1"   # GitHub release and qu.ax upload answers (JSON)
 webbrowser = "1"   # opens the download page (already used by eframe for links)

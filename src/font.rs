@@ -8,6 +8,12 @@ use tiny_skia::{Path, PathBuilder};
 
 static FONT_BYTES: &[u8] = include_bytes!("../assets/fonts/NotoSans-Bold.ttf");
 
+/// The font file, for UIs that need it as a fallback (glyphs their own
+/// fonts lack).
+pub fn bytes() -> &'static [u8] {
+    FONT_BYTES
+}
+
 #[expect(
     clippy::expect_used,
     reason = "the font is embedded at compile time and parsed by a unit test"

@@ -15,6 +15,9 @@ artefacts of one release workflow run, not on local builds.
    per Windows / macOS job; later runs use the cache.
 3. A tag that differs from the `Cargo.toml` version must fail the `version`
    job.
+4. On a tag, the `release` job's "Translation models" step downloads every
+   asset of `packaging/translation/models.txt` and checks it; the draft
+   lists them with `translation-models-MPL-2.0.txt`.
 
 ## 2. Manual tests
 
@@ -24,13 +27,15 @@ Use the artefacts from step 1. Compare what you see with
 ### Every system
 
 - [ ] Install, start: tray / menu bar icon and menu (Capture Screen,
-      Settings, Exit).
+      Settings, Check for Updates, Exit); Check for Updates answers in a
+      message box.
 - [ ] Capture with the shortcut and from the menu; select, resize (8
       handles), move; every tool; undo; text with accents; colour palette;
       eyedropper in RGB / HEX / HSL.
 - [ ] Copy, save (PNG and JPEG; cancel keeps the overlay), pin (always on
       top, drag, Esc), OCR with both models (Windows / macOS) in English and
-      Spanish, upload to qu.ax (link on the clipboard, chosen expiry) and over SCP
+      Spanish, translate (Ctrl+T: the window opens with the text, the
+      model downloads once), upload to qu.ax (link on the clipboard, chosen expiry) and over SCP
       (key with and without passphrase, new host); an earlier settings file
       with an SCP host keeps SCP.
 - [ ] Each notification once, and with notifications off.
@@ -82,6 +87,11 @@ Use the artefacts from step 1. Compare what you see with
 ## 3. Before tagging
 
 - [ ] `scripts/check.sh` passes.
+- [ ] Translation models are current: `python3 scripts/translation-models.py
+      update` (downloads only new or changed files) and review the
+      `models.txt` diff (languages added or dropped are reported).
+- [ ] After publishing: Translate in a language never used before
+      downloads its model from the release.
 - [ ] The README describes the release (the download page shows it).
 - [ ] The download page lists the new release (it reads the latest release
       itself; `site/` is published by the Pages workflow when it changes).
@@ -142,6 +152,24 @@ the manual tests above.
   the AppIndicator extension. If the StatusNotifierWatcher restarts, the
   icon is gone until CloudShot restarts. The app stays usable without a tray.
 
+**Translation**
+- The Translate button (Ctrl+T) runs OCR and opens the window. The release must
+  carry the assets of `packaging/translation/models.txt`, or downloads fail
+  (404): the release job fetches them from Mozilla (144 files, about
+  1.07 GB: 48 directions, 24 languages and English) with the MPL-2.0 text.
+  They download only once the release is published (a draft's assets are
+  not public); before that, test with `CLOUDSHOT_TRANSLATION_URL`.
+- Verified on Linux (WSL): detection, download with progress from a local
+  server, size and SHA-256 check (a tampered asset is refused), unpacking,
+  reuse of installed models, es → en and en → es, tiny models (sv ↔ en),
+  a route through English (fr → es); `translation-models.py fetch` (a
+  changed SHA-256 fails it and removes the file); the window (WSLg, X11)
+  opens, detects Spanish, downloads and shows the translation; Settings
+  lists the downloaded models with their size. Untested by hand: the
+  Translate button and Ctrl+T in the overlay, deleting a model from
+  Settings, editing, swapping, changing languages, copying. Untested: Windows, macOS,
+  32-bit, a real GitHub release (redirects), a slow or broken connection.
+
 **OCR**
 - Verified with Tesseract 5.5 on Linux: recognition, a missing language
   skipped, the "not found" message with the overlay kept open, and the
@@ -184,6 +212,12 @@ the manual tests above.
   does not exist (a machine that ran a test build is not imported again).
   Verified against a real file; the keychain write during import is
   untested on Windows and macOS.
+- Logs tab: verified on Linux (WSLg, X11) that the tab and the viewer
+  draw the log folder's lines, and that the running app switches level
+  and folder and removes expired days when `[log]` changes. Untested:
+  the filters, "Follow live", "Copy shown lines", "Open folder", "Delete
+  logs" and the folder dialog by hand; Windows (emptying today's file
+  while the app keeps it open) and macOS.
 
 **SCP**
 - The server needs the `scp` command; SFTP-only servers fail with the

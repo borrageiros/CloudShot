@@ -4,12 +4,16 @@
 //! `file.rs` converts between the file and these types. This module does no I/O: the binary reads and
 //! writes the file and passes strings in and out.
 //!
-//! `xml_import.rs` converts the `settings.xml` of earlier versions once.
+//! `log.rs` holds the log settings (`[log]` table), `translation.rs` the
+//! `[translation]` table. `xml_import.rs` converts the `settings.xml` of earlier versions once.
 
 mod file;
+mod log;
+mod translation;
 pub mod xml_import;
 
 pub use file::SettingsError;
+pub use log::{KEEP_DAYS_RANGE as LOG_KEEP_DAYS_RANGE, LogLevel, LogSettings};
 
 use crate::model::annotation::Tool;
 use crate::model::color::{Color, ColorFormat};
@@ -19,6 +23,7 @@ pub use crate::model::overlay::palette::MAX_COLORS as MAX_PALETTE_COLORS;
 pub use crate::model::quax::Expiry;
 use crate::model::shortcuts::{Bindings, KeyStyle};
 pub use crate::model::toolbar::{ToolbarItem, ToolbarPosition};
+use crate::model::translate::Language;
 
 /// Current schema version written to new files.
 pub const SCHEMA_VERSION: u32 = 1;
@@ -64,6 +69,10 @@ pub struct Settings {
     pub ocr_languages: Vec<String>,
     /// Bundled Tesseract models to use.
     pub ocr_model: OcrModel,
+    /// Log level, kept days and folder.
+    pub log: LogSettings,
+    /// Language OCR text is translated into.
+    pub translate_to: Language,
 }
 
 impl Default for Settings {
@@ -94,6 +103,8 @@ impl Settings {
             scp: Scp::default(),
             ocr_languages: DEFAULT_LANGUAGES.iter().map(|l| l.to_string()).collect(),
             ocr_model: OcrModel::Fast,
+            log: LogSettings::default(),
+            translate_to: Language::English,
         }
     }
 

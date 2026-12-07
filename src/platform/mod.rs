@@ -1,6 +1,6 @@
 //! OS-specific code. Each submodule exposes the same API (`capturer`,
 //! `configure_event_loop`, `create_tray`,
-//! `register_capture_hotkey`, `open_in_editor`, `overlay_window_attributes`,
+//! `register_capture_hotkey`, `open_in_editor`, `open_folder`, `overlay_window_attributes`,
 //! `prepare_overlay_window`, `reveal_overlay_window`, `hide_overlay_window`,
 //! `cursor_position`,
 //! `tesseract_locations`, `hide_console`, `ssh_agent`, `read_secret`,
@@ -49,9 +49,9 @@ compile_error!("CloudShot only supports Windows, Linux and macOS");
 pub(crate) use imp::{
     KEEP_OVERLAY_WINDOWS, KEY_STYLE, Notifier, PRESENT_DAMAGE_ONLY, capturer, configure_event_loop,
     create_tray, cursor_position, delete_secret, hide_console, hide_overlay_window,
-    notification_clicks, open_in_editor, overlay_window_attributes, prepare_overlay_window,
-    read_secret, register_capture_hotkey, resource_dir, reveal_overlay_window, ssh_agent,
-    tesseract_locations, write_secret, xml_settings_file,
+    notification_clicks, open_folder, open_in_editor, overlay_window_attributes,
+    prepare_overlay_window, read_secret, register_capture_hotkey, resource_dir,
+    reveal_overlay_window, ssh_agent, tesseract_locations, write_secret, xml_settings_file,
 };
 
 /// A connected SSH agent (Unix socket, Windows named pipe or Pageant).
@@ -99,6 +99,8 @@ pub(crate) enum TrayAction {
     Capture,
     /// Open the settings.
     Settings,
+    /// Check for a newer version now and say what was found.
+    CheckUpdate,
     /// Quit the app.
     Exit,
     /// Open the download page of a newer version.
@@ -111,6 +113,7 @@ pub(crate) struct TraySpec {
     pub(crate) tooltip: String,
     pub(crate) capture: String,
     pub(crate) settings: String,
+    pub(crate) check_update: String,
     pub(crate) exit: String,
     /// Label of the "new version" entry, shown first when an update exists.
     pub(crate) update: Option<String>,

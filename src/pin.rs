@@ -101,6 +101,11 @@ impl PinWindow {
     pub(crate) fn set_capture_in_progress(&mut self, in_progress: bool) {
         self.suspended = in_progress;
         self.apply_level();
+        tracing::info!(
+            capture_in_progress = in_progress,
+            on_top = self.on_top && !self.suspended,
+            "pin level"
+        );
     }
 
     fn apply_level(&self) {
@@ -119,11 +124,15 @@ impl PinWindow {
     /// Handles an event. Returns `true` when the window must close.
     pub(crate) fn window_event(&mut self, event: WindowEvent) -> bool {
         match event {
-            WindowEvent::CloseRequested => return true,
+            WindowEvent::CloseRequested => {
+                tracing::info!(by = "window", "pin closed");
+                return true;
+            }
             WindowEvent::KeyboardInput { event, .. }
                 if event.state.is_pressed()
                     && event.logical_key == Key::Named(NamedKey::Escape) =>
             {
+                tracing::info!(by = "escape", "pin closed");
                 return true;
             }
             WindowEvent::RedrawRequested => self.draw(),
@@ -149,6 +158,7 @@ impl PinWindow {
         match pin::press(p, label_width(&self.label, scale), scale) {
             Press::ToggleOnTop => {
                 self.on_top = !self.on_top;
+                tracing::info!(on_top = self.on_top, "pin always on top changed");
                 self.apply_level();
                 self.window.request_redraw();
             }

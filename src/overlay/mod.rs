@@ -466,6 +466,7 @@ fn label_key(item: ToolbarItem) -> &'static str {
         ToolbarItem::Copy => "toolbar.copy",
         ToolbarItem::Save => "toolbar.save",
         ToolbarItem::Ocr => "toolbar.ocr",
+        ToolbarItem::Translate => "toolbar.translate",
         ToolbarItem::Scp => "toolbar.scp",
         ToolbarItem::Pin => "toolbar.pin",
         ToolbarItem::Close => "toolbar.close",

@@ -117,7 +117,8 @@ fn check(name: &str, actual: &Pixmap) {
 
 #[test]
 fn toolbar_icons() {
-    let mut pm = Pixmap::new(19 * 44 + 8, 3 * 44 + 8).unwrap();
+    let count = ToolbarItem::all().count() as u32;
+    let mut pm = Pixmap::new(count * 44 + 8, 3 * 44 + 8).unwrap();
     pm.fill(tiny_skia::Color::from_rgba8(33, 33, 33, 255));
     for (i, item) in ToolbarItem::all().enumerate() {
         let x = 4.0 + 44.0 * i as f32 + 22.0;
@@ -129,6 +130,7 @@ fn toolbar_icons() {
         ToolbarItem::Tool(Tool::Pen),
         ToolbarItem::Tool(Tool::Eraser),
         ToolbarItem::Undo,
+        ToolbarItem::Translate,
         ToolbarItem::Scp,
         ToolbarItem::Pin,
         ToolbarItem::Move,

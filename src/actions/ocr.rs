@@ -1,7 +1,6 @@
 //! Text recognition by running the Tesseract executable on a worker thread.
 //!
-//! Replaces `ScreenshotOverlay.PerformOcr` (Windows.Media.Ocr, Windows
-//! only). Tesseract is looked up in CloudShot's own files first (bundled
+//! Tesseract is looked up in CloudShot's own files first (bundled
 //! builds: `tesseract/` in `platform::resource_dir`, with `tessdata/` for
 //! the fast models and `tessdata_best/`), then in `PATH`, then where
 //! installers put it. The image goes in on stdin and the
@@ -27,6 +26,15 @@ use crate::platform;
 const RECOGNIZE_TIMEOUT: Duration = Duration::from_secs(30);
 /// Longest `--list-langs` may take.
 const LIST_TIMEOUT: Duration = Duration::from_secs(10);
+
+/// What the recognised text is for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Purpose {
+    /// The clipboard (OCR button).
+    Copy,
+    /// The translation window (Translate button).
+    Translate,
+}
 
 /// Why OCR produced no text.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -54,12 +62,18 @@ impl fmt::Display for OcrError {
 
 /// Recognises the text of `image` on a worker and reports
 /// [`Outcome::OcrText`], [`Outcome::OcrEmpty`] or [`Outcome::OcrFailed`].
-pub(crate) fn run(image: Pixmap, languages: Vec<String>, model: OcrModel, sink: OutcomeSink) {
+pub(crate) fn run(
+    image: Pixmap,
+    languages: Vec<String>,
+    model: OcrModel,
+    purpose: Purpose,
+    sink: OutcomeSink,
+) {
     super::spawn("ocr", move || {
         let started = Instant::now();
         let outcome = match recognize(&image, &languages, model) {
             Ok(text) if text.trim().is_empty() => Outcome::OcrEmpty,
-            Ok(text) => Outcome::OcrText(text),
+            Ok(text) => Outcome::OcrText { text, purpose },
             Err(e) => {
                 tracing::warn!(error = %e, "OCR failed");
                 Outcome::OcrFailed(e)

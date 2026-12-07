@@ -8,7 +8,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
-use cloudshot::settings::{Settings, xml_import};
+use cloudshot::settings::{LogSettings, Settings, xml_import};
 use directories::ProjectDirs;
 
 use crate::actions::scp::{PASSPHRASE_LABEL, PASSPHRASE_SECRET};
@@ -22,10 +22,12 @@ const WATCH_INTERVAL: Duration = Duration::from_secs(2);
 pub(crate) struct Paths {
     /// `settings.toml`.
     pub(crate) settings: PathBuf,
-    /// Log folder.
+    /// Default log folder (the settings may name another one).
     pub(crate) logs: PathBuf,
     /// Per-user data folder (logs, notification icon).
     pub(crate) data: PathBuf,
+    /// Downloaded translation models, one folder per pair.
+    pub(crate) translation: PathBuf,
 }
 
 impl Paths {
@@ -48,6 +50,7 @@ impl Paths {
         Self {
             settings: config.join("settings.toml"),
             logs: data.join("logs"),
+            translation: data.join("translation"),
             data,
         }
     }
@@ -79,6 +82,17 @@ pub(crate) fn load(path: &Path) -> Settings {
             Settings::defaults(platform::KEY_STYLE)
         }
     }
+}
+
+/// The log settings from the file, read before logging starts (so
+/// without logging): defaults when the file is missing or invalid.
+/// [`load`] reads the file again afterwards and reports its problems.
+pub(crate) fn log_settings(path: &Path) -> LogSettings {
+    fs::read_to_string(path)
+        .ok()
+        .and_then(|text| Settings::from_toml(&text, platform::KEY_STYLE).ok())
+        .map(|s| s.log)
+        .unwrap_or_default()
 }
 
 /// The `settings.xml` of an earlier version, converted, with the SCP

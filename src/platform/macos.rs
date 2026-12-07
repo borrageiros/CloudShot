@@ -38,6 +38,11 @@ pub(crate) fn register_capture_hotkey(
     super::global_hotkey_backend::register(shortcut, sink)
 }
 
+/// Opens the folder `path` in Finder.
+pub(crate) fn open_folder(path: &Path) -> std::io::Result<()> {
+    Command::new("open").arg(path).spawn().map(drop)
+}
+
 /// Opens a text file in the default text editor.
 pub(crate) fn open_in_editor(path: &Path) -> std::io::Result<()> {
     Command::new("open").arg("-t").arg(path).spawn().map(drop)

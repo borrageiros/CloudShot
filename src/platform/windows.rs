@@ -32,6 +32,11 @@ pub(crate) fn register_capture_hotkey(
     super::global_hotkey_backend::register(shortcut, sink)
 }
 
+/// Opens the folder `path` in Explorer.
+pub(crate) fn open_folder(path: &Path) -> std::io::Result<()> {
+    Command::new("explorer.exe").arg(path).spawn().map(drop)
+}
+
 /// Opens a text file for editing. `.toml` has no default handler on
 /// Windows, so Notepad (always present) is used.
 pub(crate) fn open_in_editor(path: &Path) -> std::io::Result<()> {

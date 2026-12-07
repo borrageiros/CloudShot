@@ -92,7 +92,10 @@ pub(crate) fn serve(
                         let mut line = String::new();
                         if BufReader::new(conn).read_line(&mut line).is_ok() {
                             match Request::parse(&line) {
-                                Some(r) => on_request(r),
+                                Some(r) => {
+                                    tracing::info!(request = ?r, "instance request received");
+                                    on_request(r);
+                                }
                                 None => tracing::warn!(line, "unknown instance request"),
                             }
                         }
